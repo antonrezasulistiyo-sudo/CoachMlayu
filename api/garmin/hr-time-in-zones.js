@@ -31,7 +31,8 @@ module.exports = async function handler(req, res) {
     }
     await Promise.all([worker(),worker(),worker()]);
     const ok=results.filter(x=>x&&x.ok).length;
-    return res.status(200).json({ok:true,requested:ids.length,succeeded:ok,failed:ids.length-ok,fetchedAt:new Date().toISOString(),activities:results});
+    const failures={};results.forEach(x=>{if(x&&!x.ok){const reason=x.status?"HTTP_"+x.status:(x.error||"unknown");failures[reason]=(failures[reason]||0)+1;}});
+    return res.status(200).json({ok:true,requested:ids.length,succeeded:ok,failed:ids.length-ok,failures,fetchedAt:new Date().toISOString(),activities:results});
   }catch(e){
     return res.status(502).json({ok:false,error:e&&e.name==="AbortError"?"Permintaan zona HR timeout.":"Tidak dapat mengambil zona HR aktivitas."});
   }finally{clearTimeout(timeout);}
