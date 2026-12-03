@@ -91,6 +91,24 @@ async function syncGarmin(){
   weeks.forEach(function(w){var pct=Math.max(3,w.km/maxWeek*100);html+="<div style='text-align:center;font-size:11px'><div style='height:100px;display:flex;align-items:end'><div title='"+w.km.toFixed(1)+" km' style='width:100%;height:"+pct+"%;min-height:3px;background:var(--ac);border-radius:5px 5px 0 0'></div></div><b>"+w.km.toFixed(0)+"</b><div class='mu'>"+wd(w.start)+"</div></div>";});
   html+="</div><div class='src'>Setiap batang = total kilometer lari Senin–Minggu. Minggu berjalan masih parsial.</div>";
   html+="<h3 style='margin-top:18px'>Rekap 4 minggu terakhir</h3><div class='ex'><b>"+km28.toFixed(1)+" km</b><span>"+last28.length+" aktivitas · rata-rata "+avg28.toFixed(1)+" km per 7 hari</span></div>";
+  var fullWeeks=weeks.filter(function(w){return w.end<=monday;});
+  var recent4=fullWeeks.slice(-4),prior4=fullWeeks.slice(-8,-4);
+  var recentKm=recent4.reduce(function(n,w){return n+w.km},0),priorKm=prior4.reduce(function(n,w){return n+w.km},0);
+  var change=priorKm>0?(recentKm-priorKm)/priorKm*100:null;
+  var recentSessions=recent4.reduce(function(n,w){return n+w.count},0);
+  var recentHours=recent4.reduce(function(n,w){return n+w.minutes},0)/60;
+  var maxFull=fullWeeks.reduce(function(m,w){return Math.max(m,w.km)},0);
+  html+="<h3 style='margin-top:18px'>Pemeriksaan perubahan beban volume</h3>";
+  if(prior4.length===4&&recent4.length===4){
+    html+="<div class='ex'><b>"+recentKm.toFixed(1)+" km · 4 minggu penuh terakhir</b><span>Dibanding "+priorKm.toFixed(1)+" km pada 4 minggu sebelumnya</span></div>";
+    html+="<div class='ex'><b>"+(change>=0?"+":"")+change.toFixed(1)+"% perubahan volume</b><span>"+recentSessions+" sesi lari · "+recentHours.toFixed(1)+" jam dalam 4 minggu terakhir</span></div>";
+    if(change>10)html+="<div class='warn'>Volume meningkat lebih dari 10% dibanding blok 4 minggu sebelumnya. Ini sinyal untuk meninjau pemulihan, intensitas, dan respons tubuh—bukan diagnosis cedera atau batas aman universal.</div>";
+    else if(change< -20)html+="<div class='warn'>Volume turun lebih dari 20% dibanding blok sebelumnya. Periksa apakah ini memang recovery/taper atau ada sesi yang belum tercatat sebelum menaikkan latihan lagi.</div>";
+    else html+="<div class='warn ok'>Belum terlihat perubahan volume blok yang besar. Tetap nilai bersama intensitas, tidur, dan kondisi kaki.</div>";
+  }else{
+    html+="<div class='warn'>Belum cukup data untuk membandingkan dua blok 4 minggu penuh. Diperlukan setidaknya 8 minggu kalender yang tercatat.</div>";
+  }
+  html+="<div class='ex'><b>Puncak mileage mingguan: "+maxFull.toFixed(1)+" km</b><span>Minggu penuh tertinggi dalam jendela data yang tersedia.</span></div>";
   html+="<h3 style='margin-top:18px'>Durasi latihan (beban eksternal)</h3><div class='mu'>Durasi total adalah indikator waktu latihan, bukan Training Load fisiologis Garmin. Kami belum mengarang skor beban dari data yang tidak tersedia.</div>";
   html+="<div style='margin-top:10px'>";
   weeks.slice(-4).forEach(function(w){html+="<div class='ex'><b>"+wd(w.start)+" · "+w.km.toFixed(1)+" km</b><span>"+w.count+" sesi · "+(w.minutes/60).toFixed(1)+" jam"+(w.hrN?" · HR rata-rata sesi "+Math.round(w.hrSum/w.hrN)+" bpm":"")+"</span></div>";});
