@@ -60,7 +60,7 @@ var D={"5":{n:"5K",d:5,def:10,mn:8,mx:12,pk:[30,50],cap:12,tp:1,g:"25:00"},"10":
 var S={dist:"42",race:"",goal:"4:15",gp:"",km:30,long:14,cp:0,inj:[],wk:-1,sess:"A",rd:"b"};
 try{var r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-var G={date:"3 Des 2026",p:{"5":"24:40","10":"52:29","21":"1:58:18","42":"4:20:30"},km:36,long:15};
+var G={date:"3 Des 2026",p:{"5":"24:40","10":"52:29","21":"1:58:18","42":"4:20:30"},km:38,long:20,hr:{rest:54,max:194,z:[124,138,152,166,180]},base:{rhr:54,hrv:44},txt:"<b>Ringkasan 12 minggu (10 Sep sampai 3 Des)</b><br>50 lari · 523 km · rata-rata ±42 km per minggu (minggu penuh), puncak 72,8 km<br>Long run latihan terpanjang 30 km (3 Okt), event 41,5 km pada 15 Nov<br>VO2max 48,5, naik ke 49,0 (18–21 Okt), lalu turun ke 47,1<br>Pace easy ±7:18–7:28/km pada HR ±135, sedikit melambat tiap bulan<br>Waktu di zona HR (dari HR rata-rata tiap lari): 22% di bawah 138, 31% di 138–151, 47% di 152–165<br>Zona Garmin: Z1 124, Z2 138, Z3 152, Z4 166, Z5 180 · HR istirahat 54 · HR maks 194<br><br><b>Catatan:</b> long run 21–30 km sebelumnya berjalan di pace ±6:15–6:20 dengan HR 156–161 (zona 3), mendekati pace maraton dan bukan easy. Hampir separuh waktu latihan di zona 3 adalah sinyal risiko kelelahan. Program ini menjaga easy dan long run di bawah HR 152.<br><br><b>Pemulihan (14 malam terakhir)</b><br>Tidur rata-rata 6,3 jam, skor 64, dan 4 dari 14 malam di bawah 6 jam<br>HR istirahat rata-rata 57, naik ke 62 pada 23–24 Nov (tidur 4,5 jam), kini 54<br>HRV turun ke 17 ms sehari setelah event, tidak seimbang 16–26 Nov, kini kembali seimbang di 46 ms<br>Baseline yang dipakai untuk cek harian: HR istirahat 54, HRV 44, tidur 6 jam<br>Training readiness dan training load tidak tersedia dari jam kamu."};
 function gf(){rd();S.gp=G.p[S.dist]||"";S.km=G.km;S.long=G.long;save();viewSet()}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
 var $=function(i){return document.getElementById(i)};
@@ -81,7 +81,8 @@ function pt(s,d){var a=String(s||"").split(":").map(Number);if(!a.length||a.some
 function p2s(x){x=Math.round(x);return Math.floor(x/60)+":"+("0"+x%60).slice(-2)}
 function cfg(){return D[S.dist]||D["42"]}
 function mp(){var c=cfg(),g=pt(S.goal,c.d)||pt(c.g,c.d);return g/c.d*Math.pow(42.195/c.d,.06)}
-function pw(a,b){return S.cp>0?" · "+Math.round(S.cp*a)+"–"+Math.round(S.cp*b)+" W":""}
+function hr(a){var z=G.hr.z,x=a<=.8?[z[0]+6,z[2]-1]:a<.9?[z[2],z[3]-1]:[z[3],z[3]+9];return " · HR "+x[0]+"–"+x[1]}
+function pw(a,b){return hr(a)+(S.cp>0?" · "+Math.round(S.cp*a)+"–"+Math.round(S.cp*b)+" W":"")}
 function PC(k){var m=mp();return {easy:p2s(m+75)+"–"+p2s(m+105),mp:p2s(m),tempo:p2s(m-15),p10:p2s(m-30),p5:p2s(m-40)}[k]}
 
 function weeksN(){var c=cfg();if(S.race){var n=Math.ceil((new Date(S.race)-new Date())/6048e5);if(n>=6)return Math.min(c.mx,n)}return c.def}
@@ -110,8 +111,8 @@ function plan(){
   out.push({w:w,ph:ph,tot:tot,rec:rec,d:[["Sen","S","Strength A"],["Sel","E",e],["Rab","S","Strength B"],["Kam",qk,(race?"":(tot*.26).toFixed(1)+" km total · ")+q],["Jum","R","Istirahat / mobilitas"],["Sab",race?"R":"E",race?"Istirahat, makan cukup":sab],["Min",race?"L":"L",lt]]})}
  return out}
 var VW=-1;
-function mkPlan(){var c=cfg(),wk=plan(),n=wk.length,t=new Date();t.setHours(0,0,0,0);var st=t.getTime();if(S.race){var rs=new Date(S.race).getTime()-n*6048e5;if(rs>st)st=rs}S.plan={v:1,weeks:wk,start:st,dist:S.dist,goal:S.goal,gp:S.gp,cp:S.cp,inj:S.inj.slice(),easy:PC("easy"),short:!!S.race&&weeksN()<c.mn};save()}
-function frozen(){if(!S.plan||S.plan.v!==1)mkPlan();return S.plan}
+function mkPlan(){var c=cfg(),wk=plan(),n=wk.length,t=new Date();t.setHours(0,0,0,0);var st=t.getTime();if(S.race){var rs=new Date(S.race).getTime()-n*6048e5;if(rs>st)st=rs}S.plan={v:2,weeks:wk,start:st,dist:S.dist,goal:S.goal,gp:S.gp,cp:S.cp,inj:S.inj.slice(),easy:PC("easy"),short:!!S.race&&weeksN()<c.mn};save()}
+function frozen(){if(!S.plan||S.plan.v!==2)mkPlan();return S.plan}
 function curWk(n){if(VW>=0)return Math.min(VW,n-1);var i=Math.floor((Date.now()-frozen().start)/6048e5);return Math.max(0,Math.min(n-1,i))}
 
 var TAG={E:"Easy",Q:"Kualitas",L:"Long run",S:"Strength",R:"Rest"};
@@ -165,14 +166,22 @@ function viewPlan(){
  if(F.short)h+="<div class='warn'>Waktu menuju race kurang dari ideal ("+c.mn+" minggu). Program dipadatkan, jadi jangan menaikkan volume lebih cepat dari yang tertera.</div>";
  if(F.inj.length)h+="<div class='warn'>Mode cedera aktif ("+F.inj.map(function(k){return INJ[k].n}).join(", ")+"): volume dikurangi ±15% dan sesi interval diganti tempo ringan. "+F.inj.map(function(k){return INJ[k].run}).join(" ")+"</div>";
  h+="<h2>Kondisi hari ini</h2><div class='chips'>"+[["g","Segar"],["b","Biasa"],["t","Lelah / nyeri"]].map(function(x){return "<button class='chip"+(S.rd===x[0]?" on":"")+"' onclick=\"S.rd='"+x[0]+"';save();viewPlan()\">"+x[1]+"</button>"}).join("")+"</div>";
- if(S.rd==="t")h+="<div class='warn'>Tidur kurang, nyeri di atas 3/10, atau detak jantung istirahat tinggi: ganti sesi hari ini dengan easy pendek 50% atau istirahat. Lewati satu sesi lebih murah daripada cedera.</div>";
+ h+="<div class='lgrow'>"+[["sl","Tidur (jam)"],["rhr","HR istirahat"],["hrv","HRV semalam"]].map(function(x){return "<label>"+x[1]+"<input type='number' step='0.1' value='"+(cv()[x[0]]||"")+"' onchange='ck(\""+x[0]+"\",this.value)'></label>"}).join("")+"</div>";
+ var rf=ready(),hasIn=!!(cv().sl||cv().rhr||cv().hrv)||S.rd==="t";
+ if(rf.length>=2)h+="<div class='warn bad'>Sinyal kelelahan: "+rf.join(", ")+". Hari ini istirahat atau easy 30–40 menit di bawah HR 138. Lewati satu sesi lebih murah daripada cedera.</div>";
+ else if(rf.length===1)h+="<div class='warn'>Satu sinyal: "+rf[0]+". Ganti sesi kualitas atau long run hari ini dengan easy pendek.</div>";
+ else if(hasIn)h+="<div class='warn ok'>Pemulihan baik, lanjut sesuai rencana.</div>";
  var A=advice(i,pl),s=A.s,td=(new Date().getDay()+6)%7;
  h+="<div class='card'><h3>Rekap minggu ini</h3><div class='mu'>Selesai "+s.dn+" dari "+s.n+" sesi lari · "+s.ac.toFixed(0)+" dari "+s.pl.toFixed(0)+" km</div></div>"+A.out.map(function(x){return "<div class='warn "+x[0]+"'>"+x[1]+"</div>"}).join("");
  W.d.forEach(function(d,j){h+=dc(i,j,d,td)});
- h+="<h2>Rambu anti-overtraining</h2><div class='card mu'>Kenaikan volume maksimal ±10% per minggu. Satu sesi keras per minggu, sisanya easy (bisa ngobrol). Setiap 4 minggu ada pekan pemulihan. Taper menurunkan volume tetapi menjaga sedikit intensitas. Pace dan watt hanya panduan, utamakan RPE dan kondisi tubuh.</div>";
+ h+="<h2>Rambu anti-overtraining</h2><div class='card mu'>Kenaikan volume maksimal ±10% per minggu. Satu sesi keras per minggu, sisanya easy (bisa ngobrol). Setiap 4 minggu ada pekan pemulihan. Taper menurunkan volume tetapi menjaga sedikit intensitas. Pace dan watt hanya panduan, utamakan RPE dan kondisi tubuh. HR easy dan long run dijaga di bawah 152 (zona 3). Dari data Garmin, long run kamu sebelumnya sering berada di HR 155–161.</div>";
  $("v-plan").innerHTML=h}
 function mv(n){var l=frozen().weeks.length;VW=Math.max(0,Math.min(l-1,curWk(l)+n));viewPlan();window.scrollTo(0,0)}
 function gw(j){VW=j;viewPlan();window.scrollTo(0,0)}
+function TD(){return new Date().toISOString().slice(0,10)}
+function cv(){return S.ck&&S.ck.d===TD()?S.ck:{}}
+function ck(f,v){if(!S.ck||S.ck.d!==TD())S.ck={d:TD()};S.ck[f]=v;save();viewPlan()}
+function ready(){var c=cv(),f=[],B=G.base;if(+c.sl&&+c.sl<6)f.push("tidur di bawah 6 jam");if(+c.rhr&&+c.rhr>=B.rhr+5)f.push("HR istirahat "+Math.round(c.rhr-B.rhr)+" bpm di atas baseline");if(+c.hrv&&+c.hrv<=B.hrv-10)f.push("HRV turun 10 ms atau lebih dari baseline");if(S.rd==="t")f.push("kamu merasa lelah atau nyeri");return f}
 
 function ex(e){return "<div class='ex'><b>"+e[0]+" · "+e[1]+"</b><span>"+e[2]+"</span></div>"}
 function viewStr(){
@@ -189,7 +198,7 @@ function viewSet(){
  h+="<label>Jarak target</label><div class='chips'>"+Object.keys(D).map(function(k){return "<button class='chip"+(S.dist===k?" on":"")+"' onclick=\"sd('"+k+"')\">"+D[k].n+"</button>"}).join("")+"</div>";
  h+="<label>Tanggal race</label><input type='date' id='f-race' value='"+esc(S.race)+"'>";
  h+="<label>Target waktu ("+(c.d<=10?"menit:detik":"jam:menit")+")</label><input id='f-goal' value='"+esc(S.goal)+"'>";
- h+="<h2>Data dari Garmin</h2><button class='chip' style='margin-top:10px' onclick='gf()'>Isi dari Garmin, "+G.date+"</button><div class='mu' style='margin-top:8px'>Prediksi race, rata-rata km, dan long run diambil dari akun Garmin kamu. Event 41,5 km pada 15 Nov tidak dihitung sebagai long run latihan.</div>";
+ h+="<h2>Data dari Garmin</h2><button class='chip' style='margin-top:10px' onclick='gf()'>Isi dari Garmin, "+G.date+"</button><div class='mu' style='margin-top:8px'>Prediksi race, rata-rata km, dan long run diambil dari akun Garmin kamu. Event 41,5 km pada 15 Nov tidak dihitung sebagai long run latihan.</div><div class='card mu' style='margin-top:12px'>"+G.txt+"</div>";
  h+="<label>Prediksi Garmin untuk "+c.n+"</label><input id='f-gp' value='"+esc(S.gp)+"' placeholder='opsional'>";
  h+="<label>Rata-rata km per minggu (4 minggu terakhir)</label><input type='number' id='f-km' value='"+S.km+"'>";
  h+="<label>Long run terpanjang terakhir (km)</label><input type='number' id='f-long' value='"+S.long+"'>";
