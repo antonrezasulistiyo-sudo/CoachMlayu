@@ -115,58 +115,34 @@ async function syncGarmin(){
   html+="<div style='margin-top:10px'>";
   weeks.slice(-4).forEach(function(w){html+="<div class='ex'><b>"+wd(w.start)+" · "+w.km.toFixed(1)+" km</b><span>"+w.count+" sesi · "+(w.minutes/60).toFixed(1)+" jam"+(w.hrN?" · HR rata-rata sesi "+Math.round(w.hrSum/w.hrN)+" bpm":"")+"</span></div>";});
   html+="</div>";
-  html+="<h3 style='margin-top:18px'>Distribusi waktu zona HR aktual</h3>";
-  var zoneRuns=runs.filter(function(a){return a.activityId!=null;}).slice(0,12),zoneData=null,zoneFetchError=null;
-  if(zoneRuns.length){
-    try{
-      var ids=zoneRuns.map(function(a){return String(a.activityId)}).join(",");
-      var hz=await fetch("/api/garmin/hr-time-in-zones?ids="+encodeURIComponent(ids),{headers:{"Accept":"application/json"}});
-      var hj=await hz.json();if(hz.ok&&hj.ok)zoneData=hj;else zoneFetchError=hj.error||"Data waktu zona HR tidak tersedia";
-    }catch(he){zoneFetchError="Gagal mengambil waktu aktual zona HR";}
-  }else zoneFetchError="Tidak ada activity ID pada daftar aktivitas yang diterima.";
-  if(zoneData){
-    var totals=[0,0,0,0,0],floors=[[],[],[],[],[]],included=0,failed=0,zoneSeconds=0,activitySeconds=0;
-    var durationById={};zoneRuns.forEach(function(a){durationById[String(a.activityId)]=val(a.duration);});
-    zoneData.activities.forEach(function(item){
-      if(!item||!item.ok){failed++;return;}
-      var activityZoneSeconds=0,has=false;
-      (item.zones||[]).forEach(function(z){
-        var n=val(z.zoneNumber),sec=val(z.secsInZone);
-        if(n>=1&&n<=5&&sec>=0){totals[n-1]+=sec;activityZoneSeconds+=sec;if(z.zoneLowBoundary!=null){var floor=val(z.zoneLowBoundary);if(floors[n-1].indexOf(floor)<0)floors[n-1].push(floor);}has=true;}
-      });
-      if(has){included++;zoneSeconds+=activityZoneSeconds;activitySeconds+=durationById[String(item.activityId)]||0;}
-    });
-    var sum=totals.reduce(function(a,b){return a+b},0);
-    function dur(sec){var m=Math.floor(sec/60),h=Math.floor(m/60);return h? h+"j "+(m%60)+"m":m+"m";}
-    function floorLabel(list){if(!list.length)return "";list.sort(function(a,b){return a-b});return " · batas "+(list[0]===list[list.length-1]?list[0]:list[0]+"–"+list[list.length-1])+" bpm";}
-    html+="<div class='mu'>Sampel: "+included+" aktivitas berhasil dibaca dari "+zoneData.requested+" yang diminta"+(failed?" · "+failed+" gagal":"")+". Hanya sesi dengan data zona yang dihitung.</div>";
-    if(sum>0){
-      var coverage=activitySeconds>0?Math.min(100,zoneSeconds/activitySeconds*100):null;
-      html+="<div class='ex'><b>"+dur(zoneSeconds)+" waktu zona tercatat</b><span>"+(coverage==null?"Durasi aktivitas pembanding tidak tersedia":coverage.toFixed(1)+"% dari durasi timer aktivitas pada sesi yang berhasil")+"</span></div>";
-      html+="<div style='margin-top:12px'>";
-      totals.forEach(function(sec,i){var pct=sec/sum*100;html+="<div class='ex'><div class='rw'><b>Z"+(i+1)+floorLabel(floors[i])+"</b><b>"+dur(sec)+" · "+pct.toFixed(1)+"%</b></div><div style='height:9px;background:var(--ln);border-radius:99px;overflow:hidden;margin-top:7px'><div style='height:100%;width:"+pct.toFixed(2)+"%;background:var(--ac);border-radius:99px'></div></div></div>";});
-      html+="</div><div class='src'>Persentase adalah bagian dari total waktu zona yang dikembalikan Garmin, bukan otomatis dari seluruh durasi aktivitas. Rentang batas BPM menunjukkan variasi batas yang ditemukan antaraktivitas. Endpoint waktu zona aktivitas tidak tercantum di Swagger Personal API publik Garmin; bila Garmin mengubah route atau akses, data ini dapat gagal tanpa memengaruhi sinkronisasi aktivitas utama.</div>";
-    }else {
-      var failureText=zoneData.failures?Object.keys(zoneData.failures).map(function(k){return k+" × "+zoneData.failures[k];}).join(" · "):"Status kegagalan belum tersedia";
-      html+="<div class='warn'>Garmin tidak mengembalikan data waktu zona untuk sampel ini.</div><div class='mu'>Rincian respons: "+esc(failureText)+". Kode ini akan membantu membedakan endpoint yang tidak tersedia (404), akses ditolak (403), atau masalah data lain.</div>";
-    }
-  }else html+="<div class='warn'>"+esc(zoneFetchError||"Data zona HR tidak tersedia.")+"</div>";
-  if(zoneInfo){var profiles=Array.isArray(zoneInfo)?zoneInfo:[];html+="<h3 style='margin-top:18px'>Konfigurasi zona HR Garmin</h3><div class='mu'>Profil saat ini yang dikembalikan Garmin ("+profiles.length+" konfigurasi). Zona dapat berbeda menurut jenis olahraga; data waktu per aktivitas di atas memakai batas yang dilaporkan untuk aktivitas itu.</div>";profiles.forEach(function(p){html+="<div class='ex'><b>"+esc(p.sport||"Profil")+"</b><span>"+esc(p.trainingMethod||"")+" · RHR "+val(p.restingHeartRateUsed)+" bpm · HR maks "+val(p.maxHeartRateUsed)+" bpm · batas Z1–Z5: "+[p.zone1Floor,p.zone2Floor,p.zone3Floor,p.zone4Floor,p.zone5Floor].map(function(x){return x==null?"—":x}).join(" / ")+"</span></div>";});}
-  else html+="<div class='warn'>"+esc(zoneError||"Konfigurasi zona HR tidak tersedia.")+"</div>";
+  html+="<h3 style='margin-top:18px'>Distribusi waktu zona HR</h3><div class='warn'>Belum tersedia melalui Garmin Personal API yang digunakan. Percobaan endpoint per aktivitas menghasilkan HTTP 404 pada seluruh 12 sampel. Permintaan ini dinonaktifkan agar dashboard tidak mengulang panggilan yang gagal. Profil batas zona HR Garmin tetap ditampilkan sebagai referensi, bukan distribusi waktu latihan.</div>";
   html+="<h3 style='margin-top:18px'>Recovery Garmin · 28 hari</h3>";
   var recovery=null,recoveryError=null;
   try{var rec=await fetch("/api/garmin/recovery?days=28",{headers:{"Accept":"application/json"}});var recj=await rec.json();if(rec.ok&&recj.ok)recovery=recj;else recoveryError=recj.error||"Data recovery tidak tersedia";}catch(re){recoveryError="Gagal mengambil data recovery Garmin";}
   if(recovery){
+    function rowsOf(d,key){if(Array.isArray(d))return d;if(d&&Array.isArray(d[key]))return d[key];if(d&&Array.isArray(d.data))return d.data;return [];}
+    function latest(list,key){return list.slice().sort(function(a,b){return String(b[key]||"").localeCompare(String(a[key]||""));})[0]||null;}
+    function fmtDuration(sec){if(sec==null||!isFinite(Number(sec)))return "—";var m=Math.round(Number(sec)/60);return Math.floor(m/60)+"j "+(m%60)+"m";}
+    function timeLocal(ms){if(!ms)return "—";var d=new Date(Number(ms));return isNaN(d.getTime())?"—":d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Jakarta"});}
+    var hrvRows=rowsOf(recovery.sources.hrv&&recovery.sources.hrv.data,"hrvSummaries");
+    var sleepRows=rowsOf(recovery.sources.sleep&&recovery.sources.sleep.data,"dailySleepDTO");
+    if(!sleepRows.length)sleepRows=rowsOf(recovery.sources.sleep&&recovery.sources.sleep.data,"sleepSummaries");
+    var bbRows=rowsOf(recovery.sources.bodyBattery&&recovery.sources.bodyBattery.data,"bodyBatteryValuesArray");
+    var h=latest(hrvRows,"calendarDate"),sl=latest(sleepRows,"calendarDate"),bb=latest(bbRows,"date");
+    html+="<div class='mu'>Ringkasan dari data Garmin "+esc(recovery.from)+" sampai "+esc(recovery.to)+". Angka ditampilkan sesuai field yang dikembalikan Garmin; tidak dibuat skor readiness gabungan.</div>";
+    html+="<div class='ex'><b>HRV malam terakhir</b><span>"+(h&&h.lastNightAvg!=null?esc(h.lastNightAvg)+" ms":"Belum ada nilai")+(h&&h.status?" · "+esc(h.status):"")+"</span><span>Rata-rata mingguan: "+(h&&h.weeklyAvg!=null?esc(h.weeklyAvg)+" ms":"—")+" · 5 menit tertinggi: "+(h&&h.lastNight5MinHigh!=null?esc(h.lastNight5MinHigh)+" ms":"—")+"</span><span>Baseline Garmin: "+(h&&h.baseline?esc(JSON.stringify(h.baseline)):"—")+"</span></div>";
+    html+="<div class='ex'><b>Durasi tidur terbaru</b><span>"+(sl?fmtDuration(sl.sleepTimeSeconds):"Belum ada catatan")+(sl&&sl.calendarDate?" · "+esc(sl.calendarDate):"")+"</span><span>Mulai: "+(sl?timeLocal(sl.sleepStartTimestampLocal):"—")+" · Bangun: "+(sl?timeLocal(sl.sleepEndTimestampLocal):"—")+"</span><span>Nap: "+(sl?fmtDuration(sl.napTimeSeconds):"—")+"</span></div>";
+    html+="<div class='ex'><b>Body Battery terbaru</b><span>"+(bb?"Terisi +"+esc(bb.charged==null?"—":bb.charged)+" · Terpakai −"+esc(bb.drained==null?"—":bb.drained):"Belum ada catatan")+(bb&&bb.date?" · "+esc(bb.date):"")+"</span></div>";
+    html+="<div class='mu'>Jumlah catatan: HRV "+hrvRows.length+" · tidur "+sleepRows.length+" · Body Battery "+bbRows.length+". HRV dibaca dalam ms; tidur dari sleepTimeSeconds; Body Battery dari charged/drained. Belum ada interpretasi klinis atau perubahan program otomatis.</div>";
     var labels={hrv:"HRV harian",sleep:"Ringkasan tidur",bodyBattery:"Body Battery",dailySummary:"Ringkasan harian"};
-    html+="<div class='mu'>Data mentah dari endpoint Personal API Garmin untuk "+esc(recovery.from)+" sampai "+esc(recovery.to)+". Belum ditafsirkan menjadi skor kesiapan atau rekomendasi latihan.</div>";
     Object.keys(labels).forEach(function(k){
-      var src=recovery.sources[k],data=src&&src.data,arr=Array.isArray(data)?data:(data&&Array.isArray(data.data)?data.data:null);
-      var preview=arr?arr.slice(-2):data;
-      var summary=src&&src.ok?"Berhasil"+(arr?" · "+arr.length+" catatan":" · respons diterima"):"Tidak tersedia"+(src&&src.status?" · HTTP "+src.status:"");
-      html+="<details class='ex'><summary><b>"+labels[k]+"</b> · "+summary+"</summary><pre style='white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;max-height:260px;overflow:auto'>"+esc(JSON.stringify(preview,null,2)||"Tidak ada data")+"</pre></details>";
+      var src=recovery.sources[k],data=src&&src.data;
+      var rows=k==="hrv"?hrvRows:k==="sleep"?sleepRows:k==="bodyBattery"?bbRows:rowsOf(data,"dailySummaries");
+      var summary=src&&src.ok?"Berhasil · "+rows.length+" catatan":"Tidak tersedia"+(src&&src.status?" · HTTP "+src.status:"");
+      html+="<details class='ex'><summary><b>Data mentah · "+labels[k]+"</b> · "+summary+"</summary><pre style='white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;max-height:260px;overflow:auto'>"+esc(JSON.stringify(rows.slice(-3),null,2)||"Tidak ada data")+"</pre></details>";
     });
   }else html+="<div class='warn'>"+esc(recoveryError||"Data recovery Garmin belum tersedia.")+"</div>";
-  html+="<div class='src'>Tahap ini memeriksa ketersediaan dan struktur data. Nilai HRV, tidur, resting HR, dan Body Battery baru akan ditafsirkan setelah bentuk respons Garmin tervalidasi.</div>";
+  html+="<div class='src'>Skor kualitas tidur, readiness, dan training load fisiologis tidak dihitung tanpa definisi dan validasi yang memadai.</div>";
   html+="<h3 style='margin-top:18px'>Aktivitas terbaru</h3>";
   html+="<div style='margin-top:10px;max-height:340px;overflow:auto'>";
   runs.slice(0,20).forEach(function(a){html+="<div class='ex'><b>"+esc(a.activityName||"Lari")+" · "+km(a).toFixed(2)+" km</b><span>"+esc(date(a))+" · "+pace(a)+" · "+(val(a.averageHR)?Math.round(val(a.averageHR))+" bpm":"HR —")+"</span></div>"});
