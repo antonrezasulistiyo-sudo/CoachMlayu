@@ -77,8 +77,25 @@ async function syncGarmin(){
   function pace(a){var sec=val(a.duration),dist=km(a);if(!sec||!dist)return "—";var p=sec/60/dist;return Math.floor(p)+":"+("0"+Math.round((p%1)*60)).slice(-2)+"/km"}
   var total=runs.reduce(function(n,a){return n+km(a)},0);
   var longest=runs.reduce(function(m,a){return Math.max(m,km(a))},0);
-  var html="<div><b>"+runs.length+" aktivitas lari</b> dari "+rows.length+" total aktivitas · "+total.toFixed(1)+" km dalam 90 hari<br>Long run terpanjang: "+longest.toFixed(1)+" km</div>";
+  var now=new Date(),monday=new Date(now);monday.setHours(0,0,0,0);monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
+  var weeks=[];
+  for(var wi=11;wi>=0;wi--){var ws=new Date(monday);ws.setDate(ws.getDate()-wi*7);var we=new Date(ws);we.setDate(we.getDate()+7);weeks.push({start:ws,end:we,km:0,count:0,minutes:0,hrSum:0,hrN:0});}
+  runs.forEach(function(a){var raw=a.startTimeLocal||a.startTimeGMT||a.startTime;if(!raw)return;var dt=new Date(raw);if(isNaN(dt))return;for(var z=0;z<weeks.length;z++){if(dt>=weeks[z].start&&dt<weeks[z].end){weeks[z].km+=km(a);weeks[z].count++;weeks[z].minutes+=val(a.duration)/60;if(val(a.averageHR)){weeks[z].hrSum+=val(a.averageHR);weeks[z].hrN++;}break;}}});
+  var last28=runs.filter(function(a){var raw=a.startTimeLocal||a.startTimeGMT||a.startTime,dt=new Date(raw);return raw&&!isNaN(dt)&&dt>=new Date(now.getTime()-28*86400000);});
+  var km28=last28.reduce(function(n,a){return n+km(a)},0),avg28=km28/4;
+  var maxWeek=Math.max(1,...weeks.map(function(w){return w.km}));
+  function wd(d){return ("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2);}
+  var html="<div><b>"+runs.length+" aktivitas lari</b> dari "+rows.length+" total aktivitas · "+total.toFixed(1)+" km dalam 90 hari<br>Aktivitas terpanjang: "+longest.toFixed(1)+" km<br>Rata-rata 28 hari terakhir: <b>"+avg28.toFixed(1)+" km/minggu</b></div>";
   if(!runs.length)html+="<div class='warn'>Belum ditemukan aktivitas lari pada respons Garmin. Data aktivitas tersedia: "+rows.length+".</div>";
+  html+="<h3 style='margin-top:18px'>Volume mingguan · 12 minggu</h3><div style='display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;margin-top:12px'>";
+  weeks.forEach(function(w){var pct=Math.max(3,w.km/maxWeek*100);html+="<div style='text-align:center;font-size:11px'><div style='height:100px;display:flex;align-items:end'><div title='"+w.km.toFixed(1)+" km' style='width:100%;height:"+pct+"%;min-height:3px;background:var(--ac);border-radius:5px 5px 0 0'></div></div><b>"+w.km.toFixed(0)+"</b><div class='mu'>"+wd(w.start)+"</div></div>";});
+  html+="</div><div class='src'>Setiap batang = total kilometer lari Senin–Minggu. Minggu berjalan masih parsial.</div>";
+  html+="<h3 style='margin-top:18px'>Rekap 4 minggu terakhir</h3><div class='ex'><b>"+km28.toFixed(1)+" km</b><span>"+last28.length+" aktivitas · rata-rata "+avg28.toFixed(1)+" km per 7 hari</span></div>";
+  html+="<h3 style='margin-top:18px'>Durasi latihan (beban eksternal)</h3><div class='mu'>Durasi total adalah indikator waktu latihan, bukan Training Load fisiologis Garmin. Kami belum mengarang skor beban dari data yang tidak tersedia.</div>";
+  html+="<div style='margin-top:10px'>";
+  weeks.slice(-4).forEach(function(w){html+="<div class='ex'><b>"+wd(w.start)+" · "+w.km.toFixed(1)+" km</b><span>"+w.count+" sesi · "+(w.minutes/60).toFixed(1)+" jam"+(w.hrN?" · HR rata-rata sesi "+Math.round(w.hrSum/w.hrN)+" bpm":"")+"</span></div>";});
+  html+="</div>";
+  html+="<h3 style='margin-top:18px'>Aktivitas terbaru</h3>";
   html+="<div style='margin-top:10px;max-height:340px;overflow:auto'>";
   runs.slice(0,20).forEach(function(a){html+="<div class='ex'><b>"+esc(a.activityName||"Lari")+" · "+km(a).toFixed(2)+" km</b><span>"+esc(date(a))+" · "+pace(a)+" · "+(val(a.averageHR)?Math.round(val(a.averageHR))+" bpm":"HR —")+"</span></div>"});
   html+="</div>";
