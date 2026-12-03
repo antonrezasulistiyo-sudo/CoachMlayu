@@ -26,7 +26,7 @@ module.exports = async function handler(req, res) {
       GARMIN_BASE + "/personalapitoken-service/personal-api/personal-api-key/token",
       {
         method: "POST",
-        headers: { Authorization: "ApiKey " + apiKey.trim() },
+        headers: { Authorization: "ApiKey " + apiKey.trim(), Accept: "*/*" },
         signal: controller.signal
       }
     );
@@ -49,7 +49,7 @@ module.exports = async function handler(req, res) {
       GARMIN_BASE + "/activity-service/activity/activityTypes/simple",
       {
         method: "GET",
-        headers: { Authorization: "Bearer " + accessToken },
+        headers: { Authorization: "Bearer " + accessToken, Accept: "*/*" },
         signal: controller.signal
       }
     );
