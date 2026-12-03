@@ -123,7 +123,7 @@ async function syncGarmin(){
     function rowsOf(d,key){if(Array.isArray(d))return d;if(d&&Array.isArray(d[key]))return d[key];if(d&&Array.isArray(d.data))return d.data;return [];}
     function latest(list,key){return list.slice().sort(function(a,b){return String(b[key]||"").localeCompare(String(a[key]||""));})[0]||null;}
     function fmtDuration(sec){if(sec==null||!isFinite(Number(sec)))return "—";var m=Math.round(Number(sec)/60);return Math.floor(m/60)+"j "+(m%60)+"m";}
-    function timeLocal(ms){if(!ms)return "—";var d=new Date(Number(ms));return isNaN(d.getTime())?"—":d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Jakarta"});}
+    function timeLocal(ms){if(!ms)return "—";var d=new Date(Number(ms));return isNaN(d.getTime())?"—":String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0");}
     var hrvRows=rowsOf(recovery.sources.hrv&&recovery.sources.hrv.data,"hrvSummaries");
     var sleepRows=rowsOf(recovery.sources.sleep&&recovery.sources.sleep.data,"dailySleepDTO");
     if(!sleepRows.length)sleepRows=rowsOf(recovery.sources.sleep&&recovery.sources.sleep.data,"sleepSummaries");
