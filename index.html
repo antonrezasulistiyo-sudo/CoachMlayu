@@ -62,6 +62,29 @@ try{var r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 var G={date:"3 Des 2026",p:{"5":"24:40","10":"52:29","21":"1:58:18","42":"4:20:30"},km:38,long:20,hr:{rest:54,max:194,z:[124,138,152,166,180]},base:{rhr:54,hrv:44},txt:"<b>Ringkasan 12 minggu (10 Sep sampai 3 Des)</b><br>50 lari · 523 km · rata-rata ±42 km per minggu (minggu penuh), puncak 72,8 km<br>Long run latihan terpanjang 30 km (3 Okt), event 41,5 km pada 15 Nov<br>VO2max 48,5, naik ke 49,0 (18–21 Okt), lalu turun ke 47,1<br>Pace easy ±7:18–7:28/km pada HR ±135, sedikit melambat tiap bulan<br>Waktu di zona HR (dari HR rata-rata tiap lari): 22% di bawah 138, 31% di 138–151, 47% di 152–165<br>Zona Garmin: Z1 124, Z2 138, Z3 152, Z4 166, Z5 180 · HR istirahat 54 · HR maks 194<br><br><b>Catatan:</b> long run 21–30 km sebelumnya berjalan di pace ±6:15–6:20 dengan HR 156–161 (zona 3), mendekati pace maraton dan bukan easy. Hampir separuh waktu latihan di zona 3 adalah sinyal risiko kelelahan. Program ini menjaga easy dan long run di bawah HR 152.<br><br><b>Pemulihan (14 malam terakhir)</b><br>Tidur rata-rata 6,3 jam, skor 64, dan 4 dari 14 malam di bawah 6 jam<br>HR istirahat rata-rata 57, naik ke 62 pada 23–24 Nov (tidur 4,5 jam), kini 54<br>HRV turun ke 17 ms sehari setelah event, tidak seimbang 16–26 Nov, kini kembali seimbang di 46 ms<br>Baseline yang dipakai untuk cek harian: HR istirahat 54, HRV 44, tidur 6 jam<br>Training readiness dan training load tidak tersedia dari jam kamu."};
 async function gf(){var el=$("garmin-status");if(!el)return;el.textContent="Menghubungi Garmin…";try{var r=await fetch("/api/garmin/status",{headers:{"Accept":"application/json"}});var j=await r.json();if(!r.ok){var er=new Error(j.error||"Koneksi gagal");er.diagnostic=j.diagnostic;throw er;}el.innerHTML="<b style='color:var(--ok)'>Terhubung ke Garmin</b><br>"+esc(j.message||"API Garmin merespons.")+(j.activityTypesCount!=null?"<br>"+j.activityTypesCount+" jenis aktivitas tersedia.":"");}catch(e){el.innerHTML="<b style='color:var(--st)'>Belum terhubung</b><br>"+esc(e.message)+"<br>"+(e.diagnostic?("Environment: "+esc(e.diagnostic.environment)+"<br>Branch: "+esc(e.diagnostic.branch)+"<br>Deployment: "+esc(e.diagnostic.deploymentHost)+"<br>Variable terbaca: "+(e.diagnostic.variablePresent?"Ya":"Tidak")):"")+"<br>Pastikan environment variable tersedia pada project dan deployment ini.";}}
+async function syncGarmin(){
+ var state=$("garmin-sync-state"),box=$("garmin-activities");
+ if(!state||!box)return;
+ state.textContent="Mengambil data…";box.textContent="Menghubungi Garmin Personal API…";
+ try{
+  var r=await fetch("/api/garmin/activities?days=90&limit=100",{headers:{"Accept":"application/json"}});
+  var j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||"Sinkronisasi gagal");
+  var rows=j.activities||[];
+  var runs=rows.filter(function(a){var t=a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();return k.indexOf("run")>-1||k.indexOf("trail")>-1||k.indexOf("treadmill")>-1;});
+  function val(x){return Number(x)||0}
+  function date(a){return String(a.startTimeLocal||a.startTimeGMT||"").replace("T"," ").slice(0,16)||"Tanggal tidak tersedia"}
+  function km(a){return val(a.distance)/1000}
+  function pace(a){var sec=val(a.duration),dist=km(a);if(!sec||!dist)return "—";var p=sec/60/dist;return Math.floor(p)+":"+("0"+Math.round((p%1)*60)).slice(-2)+"/km"}
+  var total=runs.reduce(function(n,a){return n+km(a)},0);
+  var longest=runs.reduce(function(m,a){return Math.max(m,km(a))},0);
+  var html="<div><b>"+runs.length+" aktivitas lari</b> dari "+rows.length+" total aktivitas · "+total.toFixed(1)+" km dalam 90 hari<br>Long run terpanjang: "+longest.toFixed(1)+" km</div>";
+  if(!runs.length)html+="<div class='warn'>Belum ditemukan aktivitas lari pada respons Garmin. Data aktivitas tersedia: "+rows.length+".</div>";
+  html+="<div style='margin-top:10px;max-height:340px;overflow:auto'>";
+  runs.slice(0,20).forEach(function(a){html+="<div class='ex'><b>"+esc(a.activityName||"Lari")+" · "+km(a).toFixed(2)+" km</b><span>"+esc(date(a))+" · "+pace(a)+" · "+(val(a.averageHR)?Math.round(val(a.averageHR))+" bpm":"HR —")+"</span></div>"});
+  html+="</div>";
+  box.innerHTML=html;state.textContent="Berhasil · "+new Date(j.fetchedAt).toLocaleString("id-ID");
+ }catch(e){state.textContent="Gagal";box.innerHTML="<span style='color:var(--st)'>"+esc(e.message)+"</span>";}
+}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
 var $=function(i){return document.getElementById(i)};
 
@@ -199,6 +222,7 @@ function viewSet(){
  h+="<label>Tanggal race</label><input type='date' id='f-race' value='"+esc(S.race)+"'>";
  h+="<label>Target waktu ("+(c.d<=10?"menit:detik":"jam:menit")+")</label><input id='f-goal' value='"+esc(S.goal)+"'>";
  h+="<h2>Garmin Connect</h2><div class='card'><div id='garmin-status' class='mu'>Belum diuji. Tekan tombol untuk memeriksa koneksi aman ke Garmin Personal API.</div><button class='chip' style='margin-top:12px' onclick='gf()'>Uji koneksi Garmin</button><div class='src'>API Key hanya dibaca oleh backend Vercel, tidak dikirim ke browser. Pemeriksaan ini menguji autentikasi dan akses daftar jenis aktivitas; belum menyinkronkan riwayat latihan.</div></div>";
+ h+="<div class='card'><div class='rw'><h3>Riwayat aktivitas Garmin</h3><span id='garmin-sync-state' class='mu'>Belum disinkronkan</span></div><button class='chip' style='margin-top:12px' onclick='syncGarmin()'>Sinkronkan aktivitas</button><div id='garmin-activities' class='mu' style='margin-top:12px'>Tekan Sinkronkan aktivitas untuk mengambil hingga 100 aktivitas dalam 90 hari terakhir.</div><div class='src'>Data diambil langsung dari Garmin saat diminta. Sinkronisasi ini belum menyimpan data ke server atau mengubah program latihan secara otomatis.</div></div>";
  h+="<label>Prediksi Garmin untuk "+c.n+"</label><input id='f-gp' value='"+esc(S.gp)+"' placeholder='opsional'>";
  h+="<label>Rata-rata km per minggu (4 minggu terakhir)</label><input type='number' id='f-km' value='"+S.km+"'>";
  h+="<label>Long run terpanjang terakhir (km)</label><input type='number' id='f-long' value='"+S.long+"'>";
