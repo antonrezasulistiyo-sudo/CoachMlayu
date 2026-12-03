@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Run Plan</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#0d1117;--sf:#161b22;--sf2:#1d242d;--ln:#272f3a;--tx:#e8ecf1;--mu:#8e9aab;--ac:#6cb2ff;--acb:#12263d;--ok:#5fd0a0;--okb:#11302a;--q:#ffb454;--qb:#382a12;--lg:#b9a4ff;--lgb:#2a2347;--st:#ff8fa3;--stb:#3a1a22;--wa:#ffcf6b;--wb:#33290f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{color-scheme:dark;scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+body{margin:0;min-height:100%;background:linear-gradient(165deg,#0b1020 0%,#0f2236 50%,#0e2a2c 100%) fixed,var(--bg);color:var(--tx);font:16px/1.6 Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:88px}
+main{max-width:620px;margin:0 auto;padding:18px 16px}
+h1{font-size:26px;line-height:1.2;margin:4px 0 4px;font-weight:800;letter-spacing:-.01em}
+h2{font-size:18px;margin:26px 0 10px;font-weight:800}
+h3{font-size:16px;margin:0;font-weight:800}
+.mu{color:var(--mu);font-size:14px}
+.card{background:linear-gradient(145deg,rgba(32,42,58,.92),rgba(20,28,40,.92));border:1px solid var(--ln);border-radius:16px;padding:16px;margin:10px 0}.hero{background:linear-gradient(135deg,#17345a 0%,#14485a 55%,#12504a 100%);border-color:#2b6a86}.rw{display:flex;align-items:center;justify-content:space-between;gap:8px}.ck{width:40px;height:40px;border-radius:12px;border:1px solid var(--ln);background:var(--sf2);color:var(--mu);font-size:18px}.ck.on{background:linear-gradient(135deg,#6cb2ff,#5fd0a0);color:#0d1117;border:0}.lgrow{display:flex;gap:8px;align-items:end;margin-top:10px}.lgrow label{margin:0;flex:1;font-size:12px}.lgrow input{padding:8px}.day.dd{border-color:var(--ok)}.day>div{min-width:0}.warn.ok{background:var(--okb);color:var(--ok)}.warn.bad{background:var(--stb);color:var(--st)}.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--ln)}th:first-child,td:first-child{text-align:left}
+.day{display:grid;grid-template-columns:42px 1fr;gap:12px;align-items:start}
+.day.today{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.dn{font-weight:800;font-size:14px;color:var(--mu);padding-top:3px}
+.tag{display:inline-block;font-size:12px;font-weight:800;padding:2px 10px;border-radius:99px;margin-bottom:5px}
+.t-E{background:var(--okb);color:var(--ok)}.t-Q{background:var(--qb);color:var(--q)}.t-L{background:var(--lgb);color:var(--lg)}.t-S{background:var(--stb);color:var(--st)}.t-R{background:var(--sf2);color:var(--mu)}
+.rib{display:flex;align-items:flex-end;gap:3px;height:64px;margin-top:14px}
+.rib button{flex:1;border:0;border-radius:4px 4px 2px 2px;background:var(--ln);padding:0;min-width:0}
+.rib button.on{background:var(--ac)}.rib button.tp{background:var(--lgb)}.rib button.tp.on{background:var(--lg)}
+.wk{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wk button{width:46px;height:46px;border-radius:14px;border:1px solid var(--ln);background:var(--sf2);color:var(--tx);font-size:20px}
+.warn{background:var(--wb);color:var(--wa);border-radius:14px;padding:12px 14px;font-size:14px;margin:12px 0}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 5px}
+input{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);color:var(--tx)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:10px 14px;border-radius:99px;border:1px solid var(--ln);background:var(--sf);color:var(--tx);font:inherit;font-size:14px}
+.chip.on{background:linear-gradient(135deg,#6cb2ff,#5fd0a0);color:#0d1117;border-color:transparent;font-weight:800}
+.pri{width:100%;margin-top:18px;padding:14px;border:0;border-radius:14px;background:linear-gradient(135deg,#6cb2ff,#5fd0a0);color:#0d1117;font:inherit;font-weight:800}
+.ex{padding:11px 0;border-top:1px solid var(--ln)}.ex:first-child{border-top:0;padding-top:0}
+.ex b{display:block}.ex span{font-size:14px;color:var(--mu)}
+.src{font-size:12.5px;color:var(--mu);margin-top:10px;padding-top:10px;border-top:1px dashed var(--ln)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;background:rgba(18,24,34,.88);backdrop-filter:blur(10px);border-top:1px solid var(--ln);padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;border:0;background:none;color:var(--mu);font:inherit;font-size:13px;font-weight:600;padding:11px 0;border-radius:12px}
+nav button.on{color:var(--ac);background:var(--acb);font-weight:800}
+.hide{display:none}
+a{color:var(--ac)}
+</style>
+</head>
+<body>
+<main><section id="v-plan"></section><section id="v-str" class="hide"></section><section id="v-race" class="hide"></section><section id="v-set" class="hide"></section></main>
+<nav><button data-v="plan" class="on">Program</button><button data-v="str">Strength</button><button data-v="race">Race</button><button data-v="set">Profil</button></nav>
+<script>
+var KEY="rp_v1";
+var D={"5":{n:"5K",d:5,def:10,mn:8,mx:12,pk:[30,50],cap:12,tp:1,g:"25:00"},"10":{n:"10K",d:10,def:12,mn:8,mx:14,pk:[35,60],cap:16,tp:1,g:"52:00"},"21":{n:"Half Marathon",d:21.0975,def:14,mn:10,mx:18,pk:[40,75],cap:24,tp:2,g:"1:55"},"42":{n:"Marathon",d:42.195,def:18,mn:14,mx:22,pk:[50,95],cap:32,tp:3,g:"4:15"},"50":{n:"Ultra 50K",d:50,def:20,mn:16,mx:26,pk:[60,110],cap:38,tp:3,g:"6:30"}};
+var S={dist:"42",race:"",goal:"4:15",gp:"",km:30,long:14,cp:0,inj:[],wk:-1,sess:"A",rd:"b"};
+try{var r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var G={date:"3 Des 2026",p:{"5":"24:40","10":"52:29","21":"1:58:18","42":"4:20:30"},km:36,long:15};
+function gf(){rd();S.gp=G.p[S.dist]||"";S.km=G.km;S.long=G.long;save();viewSet()}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
+var $=function(i){return document.getElementById(i)};
+
+var INJ={
+plantar:{n:"Plantar fasciitis",run:"Kurangi volume 20–30%, hindari tanjakan curam dan permukaan keras. Bila nyeri pagi hari memburuk, ganti sesi kualitas dengan easy.",
+ex:[["Toe-elevated calf raise","3×12, naik 3 dtk · tahan 2 dtk · turun 3 dtk","Ganjal jempol dengan handuk gulung. Tambah beban bila terasa ringan (12 → 10 → 8 repetisi)."],["Short foot","3×10, tahan 5 dtk","Angkat lengkung kaki tanpa melipat jari."],["Soleus raise","3×15","Lutut ditekuk, gerakan lambat."],["Gulung bola di telapak kaki","2 mnt/kaki","Tekanan ringan, bukan sampai nyeri tajam."]],
+src:["Rathleff et al., 2015, Scand J Med Sci Sports 25(3):e292–e300 (high-load strength training untuk plantar fasciitis)","Martin et al., 2014, JOSPT 44(11):A1–A33 (clinical practice guideline heel pain)"]},
+shin:{n:"Shin splints (MTSS)",run:"Turunkan frekuensi lari dulu, mis. selang-seling hari. Hindari interval, downhill, dan permukaan keras. Naikkan cadence sedikit (langkah lebih pendek).",
+ex:[["Tibialis raise","3×15–20","Punggung bersandar dinding, angkat ujung kaki."],["Calf raise lutut lurus","3×12, turun 3 dtk","Lalu versi satu kaki bila sudah nyaman."],["Soleus raise","3×15","Lutut ditekuk, gerakan lambat."],["Side-lying hip abduction","3×15","Panggul stabil, jangan memutar badan."]],
+src:["Moen et al., 2009, Sports Med 39(7):523–546 (medial tibial stress syndrome)","Galbraith & Lavallee, 2009, Curr Rev Musculoskelet Med 2(3):127–133","Willy & Davis, 2011, JOSPT 41(9):625–632 (penguatan pinggul pada pelari)"]},
+itbs:{n:"ITBS",run:"Kurangi volume 20–30%, hindari turunan panjang dan jalur miring. Hentikan lari bila nyeri sisi luar lutut muncul di menit yang sama.",
+ex:[["Side-lying hip abduction","3×15","Kaki atas lurus, panggul tidak berputar."],["Side plank + angkat kaki atas","3×20–30 dtk","Pinggul tetap tinggi."],["Single-leg glute bridge","3×10, tahan 2 dtk","Panggul rata."],["Step-down eksentrik","3×8","Lutut sejajar jari kaki, turun pelan."]],
+src:["Fredericson et al., 2000, Clin J Sport Med 10(3):169–175 (kelemahan abduktor pinggul pada ITBS)","Baker & Fredericson, 2016, Phys Med Rehabil Clin N Am 27(1):53–77","Willy & Davis, 2011, JOSPT 41(9):625–632"]}};
+var BASE={A:[["Glute bridge","3×12, tahan 2 dtk","Dorong dari tumit."],["Split squat","3×8/kaki","Badan tegak, lutut sejalur jari kaki."],["Side plank","3×30 dtk","Kedua sisi."]],B:[["Single-leg Romanian deadlift","3×8/kaki","Beban ringan, panggul rata."],["Dead bug","3×10","Punggung bawah menempel lantai."],["Calf raise lutut lurus","3×12","Turun 3 dtk."]]};
+
+function pt(s,d){var a=String(s||"").split(":").map(Number);if(!a.length||a.some(isNaN))return 0;if(a.length>=3)return a[0]*3600+a[1]*60+a[2];return d<=10?a[0]*60+(a[1]||0):a[0]*3600+(a[1]||0)*60}
+function p2s(x){x=Math.round(x);return Math.floor(x/60)+":"+("0"+x%60).slice(-2)}
+function cfg(){return D[S.dist]||D["42"]}
+function mp(){var c=cfg(),g=pt(S.goal,c.d)||pt(c.g,c.d);return g/c.d*Math.pow(42.195/c.d,.06)}
+function pw(a,b){return S.cp>0?" · "+Math.round(S.cp*a)+"–"+Math.round(S.cp*b)+" W":""}
+function PC(k){var m=mp();return {easy:p2s(m+75)+"–"+p2s(m+105),mp:p2s(m),tempo:p2s(m-15),p10:p2s(m-30),p5:p2s(m-40)}[k]}
+
+function weeksN(){var c=cfg();if(S.race){var n=Math.ceil((new Date(S.race)-new Date())/6048e5);if(n>=6)return Math.min(c.mx,n)}return c.def}
+function plan(){
+ var c=cfg(),N=weeksN(),inj=S.inj.length>0,out=[],km=Math.max(+S.km||20,12),lg=Math.max(+S.long||8,5);
+ var peak=Math.min(Math.max(S.km*1.6,c.pk[0]),c.pk[1]),M=N-c.tp,TP={1:[.5],2:[.7,.45],3:[.75,.55,.35]}[c.tp],ultra=c.d>=50;
+ for(var w=1;w<=N;w++){
+  var left=N-w,tap=left<c.tp,ph=tap?"Taper":w<=M*.4?"Base":w<=M*.8?"Build":"Peak",tot,rec=false,lr;
+  if(tap)tot=peak*TP[c.tp-1-left];
+  else if(w%4===0){rec=true;tot=km*.8}
+  else{km=Math.min(km*1.08,peak);tot=km}
+  if(inj)tot*=.85;
+  lr=Math.min(tot*(c.d<=10?.28:.32),c.cap);
+  if(!tap&&!rec){lr=Math.min(lr,lg*1.1);lg=lr}else if(rec)lr*=.75;else lr=Math.min(lr,lg);
+  var race=left===0,q,qk="E";
+  if(race)q="Shakeout 20 mnt + 4 strides";
+  else if(inj){q="Tempo ringan 15–20 mnt @ "+PC("tempo")+"/km"+pw(.9,.95)+" (ganti easy bila nyeri)";qk="Q"}
+  else{qk="Q";
+   if(ph==="Base"||ph==="Taper")q="Strides 6×20 dtk + tempo 15 mnt @ "+PC("tempo")+"/km"+pw(.95,1);
+   else if(ph==="Build")q={"5":"6×600 m @ "+PC("p5")+"/km, jog 90 dtk","10":"5×1 km @ "+PC("p10")+"/km, jog 2 mnt","21":"3×2 km @ "+PC("tempo")+"/km, jog 2 mnt","42":"5×1,5 km @ "+PC("tempo")+"/km, jog 2 mnt","50":"6×2 mnt tanjakan keras, jog turun"}[S.dist];
+   else q={"5":"4×1 km @ "+PC("p5")+"/km, jog 2 mnt","10":"3×2 km @ "+PC("p10")+"/km, jog 2 mnt","21":"Tempo 8 km @ "+PC("tempo")+"/km","42":"Tempo 10 km @ "+PC("tempo")+"/km","50":"Tempo 45 mnt @ "+PC("tempo")+"/km"}[S.dist]}
+  var e=(tot*.22).toFixed(1)+" km easy @ "+PC("easy")+"/km"+pw(.7,.8);
+  var lt=race?"HARI RACE "+c.n:(ph==="Peak"&&!inj&&c.d>=21&&!ultra?lr.toFixed(0)+" km easy, "+Math.min(10,Math.round(lr*.35))+" km terakhir @ "+PC("mp")+"/km"+pw(.85,.9):lr.toFixed(0)+" km easy @ "+PC("easy")+"/km"+pw(.7,.8));
+  var sab=ultra&&!race?(lr*.6).toFixed(0)+" km easy (hari 1 back-to-back, jalan di tanjakan)":e;
+  if(ultra&&!race)lt=lr.toFixed(0)+" km easy (hari 2, kaki lelah, jaga pace)";
+  out.push({w:w,ph:ph,tot:tot,rec:rec,d:[["Sen","S","Strength A"],["Sel","E",e],["Rab","S","Strength B"],["Kam",qk,(race?"":(tot*.26).toFixed(1)+" km total · ")+q],["Jum","R","Istirahat / mobilitas"],["Sab",race?"R":"E",race?"Istirahat, makan cukup":sab],["Min",race?"L":"L",lt]]})}
+ return out}
+var VW=-1;
+function mkPlan(){var c=cfg(),wk=plan(),n=wk.length,t=new Date();t.setHours(0,0,0,0);var st=t.getTime();if(S.race){var rs=new Date(S.race).getTime()-n*6048e5;if(rs>st)st=rs}S.plan={v:1,weeks:wk,start:st,dist:S.dist,goal:S.goal,gp:S.gp,cp:S.cp,inj:S.inj.slice(),easy:PC("easy"),short:!!S.race&&weeksN()<c.mn};save()}
+function frozen(){if(!S.plan||S.plan.v!==1)mkPlan();return S.plan}
+function curWk(n){if(VW>=0)return Math.min(VW,n-1);var i=Math.floor((Date.now()-frozen().start)/6048e5);return Math.max(0,Math.min(n-1,i))}
+
+var TAG={E:"Easy",Q:"Kualitas",L:"Long run",S:"Strength",R:"Rest"};
+function LG(){S.log=S.log||{};return S.log}
+function pk(t){var m=/^([\d.]+) km/.exec(t);return m?+m[1]:0}
+function tl(i,j,p){var L=LG(),k=i+"-"+j,o=L[k]||{};o.done=!o.done;if(o.done&&o.km==null)o.km=p;L[k]=o;save();viewPlan()}
+function sl(i,j,f,v){var L=LG(),k=i+"-"+j,o=L[k]||{};o[f]=v;L[k]=o;save();viewPlan()}
+function wsum(i,W){var L=LG(),r={pl:0,ac:0,n:0,dn:0,ld:0,pn:0,hr:0};W.d.forEach(function(d,j){if("EQL".indexOf(d[1])<0)return;var o=L[i+"-"+j]||{};r.pl+=pk(d[2]);r.n++;if(o.done){r.dn++;r.ac+=+o.km||0;r.ld+=(+o.km||0)*(+o.rpe||5);if(o.pain)r.pn++;if(d[1]==="E"&&+o.rpe>=7)r.hr++}});return r}
+function advice(i,pl){var s=wsum(i,pl[i]),pr=[],out=[];for(var k=Math.max(0,i-4);k<i;k++){var x=wsum(k,pl[k]);if(x.dn)pr.push(x.ld)}
+ var avg=pr.length>=2?pr.reduce(function(a,b){return a+b},0)/pr.length:0,ac=avg?s.ld/avg:0;
+ if(s.pn>=2)out.push(["bad","Nyeri tercatat "+s.pn+"× minggu ini. Turunkan volume minggu depan ±20%, ganti sesi kualitas dengan easy, dan periksa ke fisioterapis bila berlanjut."]);
+ else if(s.pn===1)out.push(["","Ada 1 sesi dengan nyeri. Pantau, dan kurangi volume 15–20% bila muncul lagi."]);
+ if(s.hr)out.push(["","Sesi easy dengan RPE 7 atau lebih. Perlambat, easy harus terasa bisa ngobrol."]);
+ if(ac>1.3)out.push(["bad","Beban minggu ini ±"+ac.toFixed(2)+"× rata-rata minggu sebelumnya (batas aman ±1,3, indikator kasar). Jangan tambah sesi dan pertimbangkan volume minggu depan −15%."]);
+ if(s.pl&&s.ac>s.pl*1.1)out.push(["","Jarak aktual melebihi rencana lebih dari 10%. Ikuti angka di program."]);
+ if(!out.length)out.push(["ok",s.dn?"Beban terkendali, lanjut sesuai rencana.":"Belum ada sesi dicentang minggu ini."]);
+ return{s:s,out:out}}
+function dc(i,j,d,td){var o=LG()[i+"-"+j]||{},run="EQL".indexOf(d[1])>-1,p=pk(d[2]);
+ return "<div class='card day"+(j===td?" today":"")+(o.done?" dd":"")+"'><div class='dn'>"+d[0]+"</div><div><div class='rw'><span class='tag t-"+d[1]+"'>"+TAG[d[1]]+"</span>"+(d[1]==="R"?"":"<button class='ck"+(o.done?" on":"")+"' onclick='tl("+i+","+j+","+p+")' aria-label='Tandai selesai'>✓</button>")+"</div><div>"+d[2]+"</div>"+(o.done&&run?"<div class='lgrow'><label>km<input type='number' step='0.1' value='"+(o.km==null?p:o.km)+"' onchange='sl("+i+","+j+",\"km\",this.value)'></label><label>RPE 1–10<input type='number' min='1' max='10' value='"+(o.rpe||"")+"' onchange='sl("+i+","+j+",\"rpe\",this.value)'></label><button class='chip"+(o.pain?" on":"")+"' onclick='sl("+i+","+j+",\"pain\","+(o.pain?0:1)+")'>Nyeri</button></div>":"")+"</div></div>"}
+function hv(a,b,c,d){var R=6371000,r=Math.PI/180;return R*Math.sqrt(Math.pow((c-a)*r,2)+Math.pow((d-b)*r*Math.cos((a+c)/2*r),2))}
+function ld(f){if(!f)return;var fr=new FileReader();fr.onload=function(){try{var x=new DOMParser().parseFromString(fr.result,"text/xml"),p=x.querySelectorAll("trkpt,rtept"),P=[],dd=0,la,lo,last=-99;
+ for(var i=0;i<p.length;i++){var a=+p[i].getAttribute("lat"),o=+p[i].getAttribute("lon"),e=p[i].querySelector("ele");if(i)dd+=hv(la,lo,a,o);la=a;lo=o;if(dd-last>=50||i===p.length-1){P.push([Math.round(dd),e?+e.textContent:0]);last=dd}}
+ if(P.length<10)throw 0;var s=P.map(function(q,i){var w=P.slice(Math.max(0,i-2),i+3);return w.reduce(function(t,z){return t+z[1]},0)/w.length}),g=0,l=0;
+ for(i=1;i<s.length;i++){var df=s[i]-s[i-1];df>0?g+=df:l-=df}
+ S.gpx={name:f.name,pts:P,dist:dd,gain:Math.round(g),loss:Math.round(l)};save();viewRace()}catch(er){alert("File GPX tidak terbaca.")}};fr.readAsText(f)}
+function hms(s){s=Math.round(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+":":"")+("0"+m).slice(-2)+":"+("0"+s%60).slice(-2)}
+function eAt(P,d){var a=0,b=P.length-1;while(b-a>1){var m=a+b>>1;P[m][0]>d?b=m:a=m}return P[a][1]+(P[b][1]-P[a][1])*(d-P[a][0])/Math.max(1,P[b][0]-P[a][0])}
+function viewRace(){var F=frozen(),c=D[F.dist],X=S.gpx,L=LG(),h="<h1>Strategi race</h1><div class='mu'>Unggah GPX rute, lalu atur target. Pace dihitung per km dengan koreksi tanjakan dan turunan.</div>";
+ h+="<label>File GPX</label><input type='file' accept='.gpx' onchange='ld(this.files[0])'>";
+ h+="<label>Target waktu ("+(c.d<=10?"menit:detik":"jam:menit")+")</label><input value='"+esc(S.tg||F.goal)+"' onchange=\"S.tg=this.value;save();viewRace()\">";
+ var all=0,dn=0,lr=0,cw=curWk(F.weeks.length);F.weeks.forEach(function(W,wi){if(wi>cw)return;W.d.forEach(function(d,j){if("EQL".indexOf(d[1])<0)return;all++;var o=L[wi+"-"+j];if(o&&o.done){dn++;if(d[1]==="L"&&+o.km>lr)lr=+o.km}})});
+ var adh=all?dn/all:0;
+ h+="<h2>Kesiapan dari program</h2><div class='card'>Kepatuhan "+Math.round(adh*100)+"% ("+dn+" dari "+all+" sesi lari sampai minggu ini)<br>Long run tercatat terpanjang "+lr+" km (acuan puncak ±"+c.cap+" km)"+(F.gp?"<br>Prediksi Garmin "+esc(F.gp):"")+"</div>";
+ if(!all)h+="<div class='warn'>Belum ada sesi dicentang di tab Program, jadi kesiapan belum bisa dinilai.</div>";
+ else if(adh<.7||lr<c.cap*.7)h+="<div class='warn'>Data latihan belum cukup mendukung target. Pertimbangkan target ±3–5% lebih lambat atau mulai lebih konservatif.</div>";else h+="<div class='warn ok'>Data latihan mendukung target kamu.</div>";
+ if(!X){$("v-race").innerHTML=h+"<div class='card mu'>Belum ada GPX. Ekspor rute dari Garmin Connect atau situs panitia, lalu unggah di sini.</div>";return}
+ var T=pt(S.tg||F.goal,c.d),Dm=X.dist,n=Math.ceil(Dm/1000),W=[],tot=0;
+ for(var k=0;k<n;k++){var a=k*1000,b=Math.min(Dm,a+1000),ln=(b-a)/1000,g=Math.max(-6,Math.min(8,(eAt(X.pts,b)-eAt(X.pts,a))/(b-a)*100)),f=a/Dm,w=(g>0?1+.03*g:1+.018*g)*(f<.1?1.02:(f>.75&&c.d>=21?.99:1));W.push({g:g,ln:ln,w:w});tot+=w*ln}
+ var k0=T/tot,cum=0,rows="";
+ W.forEach(function(x,k){var p=k0*x.w;cum+=p*x.ln;rows+="<tr><td>"+(k+1)+"</td><td>"+x.g.toFixed(1)+"%</td><td>"+p2s(p)+"</td><td>"+hms(cum)+"</td></tr>"});
+ h+="<h2>Rute</h2><div class='card'>"+esc(X.name)+"<br>"+(Dm/1000).toFixed(1)+" km · naik "+X.gain+" m · turun "+X.loss+" m · rata-rata "+p2s(T/(Dm/1000))+"/km</div>";
+ h+="<div class='card tw'><table><tr><th>Km</th><th>Grade</th><th>Pace</th><th>Waktu</th></tr>"+rows+"</table></div>";
+ h+="<h2>Strategi</h2><div class='card mu'>Mulai ±2% lebih lambat di 10% jarak pertama"+(c.d>=21?", lalu simpan tenaga untuk 25% terakhir dan boleh sedikit lebih cepat":"")+". Di tanjakan jaga usaha, bukan pace. Turunan dipakai ringan agar kaki tidak rusak."+(c.d>=21?"<br><br>Asupan karbo 30–60 g per jam (lebih tinggi bila sudah terlatih) dan minum sesuai rasa haus. Latih strategi ini di long run, jangan mencoba hal baru saat race. Dasar: Jeukendrup, 2014, Sports Med 44(S1):S25–S33 · Hew-Butler et al., 2015, Clin J Sport Med 25(4):303–320.":"")+(c.d>=50?"<br><br>Ultra: jalan cepat di tanjakan lebih dari 8% untuk menghemat tenaga.":"")+"</div>";
+ $("v-race").innerHTML=h}
+function viewPlan(){
+ var F=frozen(),pl=F.weeks,c=D[F.dist],i=curWk(pl.length),W=pl[i],pk=Math.max.apply(null,pl.map(function(x){return x.tot})),h="";
+ h+="<h1>"+c.n+"</h1><div class='mu'>Target "+esc(F.goal)+" · pace easy "+F.easy+"/km"+(F.cp>0?" · CP "+F.cp+" W":"")+"</div>";
+ h+="<div class='card hero'><div class='wk'><button onclick='mv(-1)' aria-label='Minggu sebelumnya'>‹</button><div style='text-align:center'><h3>Minggu "+W.w+" dari "+pl.length+"</h3><div class='mu'>"+W.ph+(W.rec?" · pekan pemulihan":"")+" · ±"+W.tot.toFixed(0)+" km</div></div><button onclick='mv(1)' aria-label='Minggu berikutnya'>›</button></div><div class='rib'>"+pl.map(function(x,j){return "<button class='"+(x.ph==="Taper"?"tp ":"")+(j===i?"on":"")+"' style='height:"+Math.max(14,x.tot/pk*100)+"%' onclick='gw("+j+")' aria-label='Minggu "+x.w+"'></button>"}).join("")+"</div></div>";
+ var gp=pt(F.gp,c.d),g=pt(F.goal,c.d);
+ if(gp&&g&&g<gp*.95)h+="<div class='warn'>Target kamu lebih dari 5% lebih cepat dari prediksi Garmin. Pertimbangkan target yang lebih realistis agar beban latihan tidak berlebihan.</div>";
+ if(F.short)h+="<div class='warn'>Waktu menuju race kurang dari ideal ("+c.mn+" minggu). Program dipadatkan, jadi jangan menaikkan volume lebih cepat dari yang tertera.</div>";
+ if(F.inj.length)h+="<div class='warn'>Mode cedera aktif ("+F.inj.map(function(k){return INJ[k].n}).join(", ")+"): volume dikurangi ±15% dan sesi interval diganti tempo ringan. "+F.inj.map(function(k){return INJ[k].run}).join(" ")+"</div>";
+ h+="<h2>Kondisi hari ini</h2><div class='chips'>"+[["g","Segar"],["b","Biasa"],["t","Lelah / nyeri"]].map(function(x){return "<button class='chip"+(S.rd===x[0]?" on":"")+"' onclick=\"S.rd='"+x[0]+"';save();viewPlan()\">"+x[1]+"</button>"}).join("")+"</div>";
+ if(S.rd==="t")h+="<div class='warn'>Tidur kurang, nyeri di atas 3/10, atau detak jantung istirahat tinggi: ganti sesi hari ini dengan easy pendek 50% atau istirahat. Lewati satu sesi lebih murah daripada cedera.</div>";
+ var A=advice(i,pl),s=A.s,td=(new Date().getDay()+6)%7;
+ h+="<div class='card'><h3>Rekap minggu ini</h3><div class='mu'>Selesai "+s.dn+" dari "+s.n+" sesi lari · "+s.ac.toFixed(0)+" dari "+s.pl.toFixed(0)+" km</div></div>"+A.out.map(function(x){return "<div class='warn "+x[0]+"'>"+x[1]+"</div>"}).join("");
+ W.d.forEach(function(d,j){h+=dc(i,j,d,td)});
+ h+="<h2>Rambu anti-overtraining</h2><div class='card mu'>Kenaikan volume maksimal ±10% per minggu. Satu sesi keras per minggu, sisanya easy (bisa ngobrol). Setiap 4 minggu ada pekan pemulihan. Taper menurunkan volume tetapi menjaga sedikit intensitas. Pace dan watt hanya panduan, utamakan RPE dan kondisi tubuh.</div>";
+ $("v-plan").innerHTML=h}
+function mv(n){var l=frozen().weeks.length;VW=Math.max(0,Math.min(l-1,curWk(l)+n));viewPlan();window.scrollTo(0,0)}
+function gw(j){VW=j;viewPlan();window.scrollTo(0,0)}
+
+function ex(e){return "<div class='ex'><b>"+e[0]+" · "+e[1]+"</b><span>"+e[2]+"</span></div>"}
+function viewStr(){
+ var h="<h1>Strength</h1><div class='mu'>Dua sesi per minggu, menyesuaikan cedera yang dipilih di tab Profil.</div>";
+ h+="<div class='chips' style='margin-top:14px'>"+["A","B"].map(function(x){return "<button class='chip"+(S.sess===x?" on":"")+"' onclick=\"S.sess='"+x+"';save();viewStr()\">Sesi "+x+"</button>"}).join("")+"</div>";
+ h+="<h2>Inti dan stabilitas</h2><div class='card'>"+BASE[S.sess].map(ex).join("")+"<div class='src'>Dasar: Blagrove et al., 2018, Sports Med 48:1117–1149 · Lauersen et al., 2014, Br J Sports Med 48:871–877</div></div>";
+ if(!S.inj.length)h+="<div class='card mu'>Belum ada cedera dipilih. Buka tab Profil, lalu latihan rehab muncul di sini.</div>";
+ S.inj.forEach(function(k){var x=INJ[k];h+="<h2>Rehab: "+x.n+"</h2><div class='card'>"+x.ex.map(ex).join("")+"<div class='src'><b>Referensi</b><br>"+x.src.join("<br>")+"</div></div>"});
+ h+="<div class='warn'>Nyeri saat latihan boleh sampai 3/10 dan harus reda dalam 24 jam (model pemantauan nyeri Silbernagel et al., 2007, Am J Sports Med 35(6):897–906). Nyeri tajam, bengkak, nyeri malam hari, atau tidak membaik dalam 1–2 minggu: periksa ke dokter atau fisioterapis. Ini bukan pengganti saran medis.</div>";
+ $("v-str").innerHTML=h}
+
+function viewSet(){
+ var c=cfg(),h="<h1>Profil</h1><div class='mu'>Program tersimpan di perangkat ini dan tidak berubah sampai kamu menekan Simpan dan buat program.</div>";
+ h+="<label>Jarak target</label><div class='chips'>"+Object.keys(D).map(function(k){return "<button class='chip"+(S.dist===k?" on":"")+"' onclick=\"sd('"+k+"')\">"+D[k].n+"</button>"}).join("")+"</div>";
+ h+="<label>Tanggal race</label><input type='date' id='f-race' value='"+esc(S.race)+"'>";
+ h+="<label>Target waktu ("+(c.d<=10?"menit:detik":"jam:menit")+")</label><input id='f-goal' value='"+esc(S.goal)+"'>";
+ h+="<h2>Data dari Garmin</h2><button class='chip' style='margin-top:10px' onclick='gf()'>Isi dari Garmin, "+G.date+"</button><div class='mu' style='margin-top:8px'>Prediksi race, rata-rata km, dan long run diambil dari akun Garmin kamu. Event 41,5 km pada 15 Nov tidak dihitung sebagai long run latihan.</div>";
+ h+="<label>Prediksi Garmin untuk "+c.n+"</label><input id='f-gp' value='"+esc(S.gp)+"' placeholder='opsional'>";
+ h+="<label>Rata-rata km per minggu (4 minggu terakhir)</label><input type='number' id='f-km' value='"+S.km+"'>";
+ h+="<label>Long run terpanjang terakhir (km)</label><input type='number' id='f-long' value='"+S.long+"'>";
+ h+="<label>Critical Power lari (watt, opsional)</label><input type='number' id='f-cp' value='"+(S.cp||"")+"' placeholder='mis. 250'>";
+ h+="<label>Cedera atau area bermasalah</label><div class='chips'>"+Object.keys(INJ).map(function(k){return "<button class='chip"+(S.inj.indexOf(k)>-1?" on":"")+"' onclick=\"tg('"+k+"')\">"+INJ[k].n+"</button>"}).join("")+"</div>";
+ h+="<button class='pri' onclick='sv()'>Simpan dan buat program</button>";
+ $("v-set").innerHTML=h}
+function rd(){var g=function(i){return $(i).value};S.race=g("f-race");S.goal=g("f-goal")||cfg().g;S.gp=g("f-gp");S.km=+g("f-km")||25;S.long=+g("f-long")||10;S.cp=+g("f-cp")||0}
+function sd(k){rd();S.dist=k;S.goal=D[k].g;S.gp=G.p[k]||"";save();viewSet()}
+function tg(k){rd();var i=S.inj.indexOf(k);i>-1?S.inj.splice(i,1):S.inj.push(k);save();viewSet()}
+function sv(){rd();S.plan=null;VW=-1;mkPlan();show("plan")}
+function show(v){["plan","str","race","set"].forEach(function(x){$("v-"+x).classList.toggle("hide",x!==v)});
+ document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.v===v)});
+ ({plan:viewPlan,str:viewStr,race:viewRace,set:viewSet})[v]();window.scrollTo(0,0)}
+document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){if(!$("v-set").classList.contains("hide"))try{rd();save()}catch(e){}show(b.dataset.v)}});
+show("plan");
+if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js")});
+</script>
+</body>
+</html>
