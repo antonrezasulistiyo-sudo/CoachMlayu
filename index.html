@@ -69,6 +69,8 @@ async function syncGarmin(){
  try{
   var r=await fetch("/api/garmin/activities?days=90&limit=100",{headers:{"Accept":"application/json"}});
   var j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||"Sinkronisasi gagal");
+  var zoneInfo=null,zoneError=null;
+  try{var zr=await fetch("/api/garmin/hr-zones",{headers:{"Accept":"application/json"}});var zj=await zr.json();if(zr.ok&&zj.ok)zoneInfo=zj.zones;else zoneError=zj.error||"Zona HR tidak tersedia";}catch(ze){zoneError="Gagal membaca profil zona HR";}
   var rows=j.activities||[];
   var runs=rows.filter(function(a){var t=a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();return k.indexOf("run")>-1||k.indexOf("trail")>-1||k.indexOf("treadmill")>-1;});
   function val(x){return Number(x)||0}
@@ -113,6 +115,10 @@ async function syncGarmin(){
   html+="<div style='margin-top:10px'>";
   weeks.slice(-4).forEach(function(w){html+="<div class='ex'><b>"+wd(w.start)+" · "+w.km.toFixed(1)+" km</b><span>"+w.count+" sesi · "+(w.minutes/60).toFixed(1)+" jam"+(w.hrN?" · HR rata-rata sesi "+Math.round(w.hrSum/w.hrN)+" bpm":"")+"</span></div>";});
   html+="</div>";
+  html+="<h3 style='margin-top:18px'>Profil zona detak jantung Garmin</h3>";
+  if(zoneInfo){html+="<div class='mu'>Ini adalah pengaturan batas zona HR dari Garmin, bukan distribusi waktu latihan di setiap zona.</div><pre style='white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;padding:12px;background:var(--sf);border-radius:10px'>"+esc(JSON.stringify(zoneInfo,null,2))+"</pre>";}
+  else{html+="<div class='warn'>"+esc(zoneError||"Profil zona HR belum tersedia.")+"</div>";}
+  html+="<div class='src'>Tahap berikutnya: menghubungkan zona profil ini dengan waktu aktual per zona dari detail aktivitas. Rata-rata HR per sesi saja tidak cukup untuk menghitung distribusi zona.</div>";
   html+="<h3 style='margin-top:18px'>Aktivitas terbaru</h3>";
   html+="<div style='margin-top:10px;max-height:340px;overflow:auto'>";
   runs.slice(0,20).forEach(function(a){html+="<div class='ex'><b>"+esc(a.activityName||"Lari")+" · "+km(a).toFixed(2)+" km</b><span>"+esc(date(a))+" · "+pace(a)+" · "+(val(a.averageHR)?Math.round(val(a.averageHR))+" bpm":"HR —")+"</span></div>"});
