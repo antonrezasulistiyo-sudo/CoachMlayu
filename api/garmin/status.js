@@ -12,9 +12,16 @@ module.exports = async function handler(req, res) {
 
   const apiKey = process.env.GARMIN_PERSONAL_API_KEY;
   if (!apiKey || !apiKey.trim()) {
+    // Safe runtime diagnostics: never return the secret or its contents.
     return res.status(503).json({
       ok: false,
-      error: "GARMIN_PERSONAL_API_KEY belum tersedia pada environment deployment ini."
+      error: "GARMIN_PERSONAL_API_KEY tidak terbaca oleh fungsi ini.",
+      diagnostic: {
+        environment: process.env.VERCEL_ENV || "unknown",
+        branch: process.env.VERCEL_GIT_COMMIT_REF || "unknown",
+        deploymentHost: process.env.VERCEL_URL || "unknown",
+        variablePresent: false
+      }
     });
   }
 
