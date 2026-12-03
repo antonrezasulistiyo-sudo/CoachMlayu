@@ -116,7 +116,7 @@ async function syncGarmin(){
   weeks.slice(-4).forEach(function(w){html+="<div class='ex'><b>"+wd(w.start)+" · "+w.km.toFixed(1)+" km</b><span>"+w.count+" sesi · "+(w.minutes/60).toFixed(1)+" jam"+(w.hrN?" · HR rata-rata sesi "+Math.round(w.hrSum/w.hrN)+" bpm":"")+"</span></div>";});
   html+="</div>";
   html+="<h3 style='margin-top:18px'>Distribusi waktu zona HR aktual</h3>";
-  var zoneRuns=runs.filter(function(a){return a.activityId!=null;}).slice(0,30),zoneData=null,zoneFetchError=null;
+  var zoneRuns=runs.filter(function(a){return a.activityId!=null;}).slice(0,12),zoneData=null,zoneFetchError=null;
   if(zoneRuns.length){
     try{
       var ids=zoneRuns.map(function(a){return String(a.activityId)}).join(",");
@@ -125,16 +125,28 @@ async function syncGarmin(){
     }catch(he){zoneFetchError="Gagal mengambil waktu aktual zona HR";}
   }else zoneFetchError="Tidak ada activity ID pada daftar aktivitas yang diterima.";
   if(zoneData){
-    var totals=[0,0,0,0,0],lower=[null,null,null,null,null],included=0,failed=0;
-    zoneData.activities.forEach(function(item){if(!item||!item.ok){failed++;return;}var has=false;(item.zones||[]).forEach(function(z){var n=val(z.zoneNumber),sec=val(z.secsInZone);if(n>=1&&n<=5&&sec>=0){totals[n-1]+=sec;if(z.zoneLowBoundary!=null)lower[n-1]=val(z.zoneLowBoundary);has=true;}});if(has)included++;});
+    var totals=[0,0,0,0,0],floors=[[],[],[],[],[]],included=0,failed=0,zoneSeconds=0,activitySeconds=0;
+    var durationById={};zoneRuns.forEach(function(a){durationById[String(a.activityId)]=val(a.duration);});
+    zoneData.activities.forEach(function(item){
+      if(!item||!item.ok){failed++;return;}
+      var activityZoneSeconds=0,has=false;
+      (item.zones||[]).forEach(function(z){
+        var n=val(z.zoneNumber),sec=val(z.secsInZone);
+        if(n>=1&&n<=5&&sec>=0){totals[n-1]+=sec;activityZoneSeconds+=sec;if(z.zoneLowBoundary!=null){var floor=val(z.zoneLowBoundary);if(floors[n-1].indexOf(floor)<0)floors[n-1].push(floor);}has=true;}
+      });
+      if(has){included++;zoneSeconds+=activityZoneSeconds;activitySeconds+=durationById[String(item.activityId)]||0;}
+    });
     var sum=totals.reduce(function(a,b){return a+b},0);
     function dur(sec){var m=Math.floor(sec/60),h=Math.floor(m/60);return h? h+"j "+(m%60)+"m":m+"m";}
-    html+="<div class='mu'>Waktu zona HR dari endpoint per aktivitas Garmin. Sampel: "+included+" aktivitas berhasil dibaca dari "+zoneData.requested+" yang diminta"+(failed?" · "+failed+" gagal":"")+". Hanya sesi yang mengembalikan data zona dihitung.</div>";
+    function floorLabel(list){if(!list.length)return "";list.sort(function(a,b){return a-b});return " · batas "+(list[0]===list[list.length-1]?list[0]:list[0]+"–"+list[list.length-1])+" bpm";}
+    html+="<div class='mu'>Sampel: "+included+" aktivitas berhasil dibaca dari "+zoneData.requested+" yang diminta"+(failed?" · "+failed+" gagal":"")+". Hanya sesi dengan data zona yang dihitung.</div>";
     if(sum>0){
+      var coverage=activitySeconds>0?Math.min(100,zoneSeconds/activitySeconds*100):null;
+      html+="<div class='ex'><b>"+dur(zoneSeconds)+" waktu zona tercatat</b><span>"+(coverage==null?"Durasi aktivitas pembanding tidak tersedia":coverage.toFixed(1)+"% dari durasi timer aktivitas pada sesi yang berhasil")+"</span></div>";
       html+="<div style='margin-top:12px'>";
-      totals.forEach(function(sec,i){var pct=sec/sum*100,lo=lower[i];html+="<div class='ex'><div class='rw'><b>Z"+(i+1)+(lo!=null?" · mulai "+lo+" bpm":"")+"</b><b>"+dur(sec)+" · "+pct.toFixed(1)+"%</b></div><div style='height:9px;background:var(--ln);border-radius:99px;overflow:hidden;margin-top:7px'><div style='height:100%;width:"+pct.toFixed(2)+"%;background:var(--ac);border-radius:99px'></div></div></div>";});
-      html+="</div><div class='src'>Persentase dihitung dari total waktu yang dilaporkan di Z1–Z5, bukan dari seluruh durasi aktivitas. Garmin mengirim batas bawah zona per aktivitas; konfigurasi profil di bawah hanya referensi zona saat ini.</div>";
-    }else html+="<div class='warn'>Garmin merespons, tetapi tidak ada waktu di zona HR yang dapat diagregasi dari sampel ini.</div>";
+      totals.forEach(function(sec,i){var pct=sec/sum*100;html+="<div class='ex'><div class='rw'><b>Z"+(i+1)+floorLabel(floors[i])+"</b><b>"+dur(sec)+" · "+pct.toFixed(1)+"%</b></div><div style='height:9px;background:var(--ln);border-radius:99px;overflow:hidden;margin-top:7px'><div style='height:100%;width:"+pct.toFixed(2)+"%;background:var(--ac);border-radius:99px'></div></div></div>";});
+      html+="</div><div class='src'>Persentase adalah bagian dari total waktu zona yang dikembalikan Garmin, bukan otomatis dari seluruh durasi aktivitas. Rentang batas BPM menunjukkan variasi batas yang ditemukan antaraktivitas. Endpoint waktu zona aktivitas tidak tercantum di Swagger Personal API publik Garmin; bila Garmin mengubah route atau akses, data ini dapat gagal tanpa memengaruhi sinkronisasi aktivitas utama.</div>";
+    }else html+="<div class='warn'>Garmin merespons, tetapi tidak ada waktu zona HR yang dapat diagregasi dari sampel ini.</div>";
   }else html+="<div class='warn'>"+esc(zoneFetchError||"Data zona HR tidak tersedia.")+"</div>";
   if(zoneInfo){var profiles=Array.isArray(zoneInfo)?zoneInfo:[];html+="<h3 style='margin-top:18px'>Konfigurasi zona HR Garmin</h3><div class='mu'>Profil saat ini yang dikembalikan Garmin ("+profiles.length+" konfigurasi). Zona dapat berbeda menurut jenis olahraga; data waktu per aktivitas di atas memakai batas yang dilaporkan untuk aktivitas itu.</div>";profiles.forEach(function(p){html+="<div class='ex'><b>"+esc(p.sport||"Profil")+"</b><span>"+esc(p.trainingMethod||"")+" · RHR "+val(p.restingHeartRateUsed)+" bpm · HR maks "+val(p.maxHeartRateUsed)+" bpm · batas Z1–Z5: "+[p.zone1Floor,p.zone2Floor,p.zone3Floor,p.zone4Floor,p.zone5Floor].map(function(x){return x==null?"—":x}).join(" / ")+"</span></div>";});}
   else html+="<div class='warn'>"+esc(zoneError||"Konfigurasi zona HR tidak tersedia.")+"</div>";
