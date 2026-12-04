@@ -55,6 +55,7 @@ a{color:var(--ac)}
 <main><section id="v-plan"></section><section id="v-str" class="hide"></section><section id="v-race" class="hide"></section><section id="v-set" class="hide"></section></main>
 <nav><button data-v="plan" class="on">Program</button><button data-v="str">Strength</button><button data-v="race">Race</button><button data-v="set">Profil</button></nav>
 <script src="recovery-intelligence.js"></script>
+<script src="training-decision.js"></script>
 <script>
 var KEY="rp_v1";
 var D={"5":{n:"5K",d:5,def:10,mn:8,mx:12,pk:[30,50],cap:12,tp:1,g:"25:00"},"10":{n:"10K",d:10,def:12,mn:8,mx:14,pk:[35,60],cap:16,tp:1,g:"52:00"},"21":{n:"Half Marathon",d:21.0975,def:14,mn:10,mx:18,pk:[40,75],cap:24,tp:2,g:"1:55"},"42":{n:"Marathon",d:42.195,def:18,mn:14,mx:22,pk:[50,95],cap:32,tp:3,g:"4:15"},"50":{n:"Ultra 50K",d:50,def:20,mn:16,mx:26,pk:[60,110],cap:38,tp:3,g:"6:30"}};
@@ -143,7 +144,10 @@ async function syncGarmin(){
       html+="<details class='ex'><summary><b>Data mentah · "+labels[k]+"</b> · "+summary+"</summary><pre style='white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;max-height:260px;overflow:auto'>"+esc(JSON.stringify(rows.slice(-3),null,2)||"Tidak ada data")+"</pre></details>";
     });
   }else html+="<div class='warn'>"+esc(recoveryError||"Data recovery Garmin belum tersedia.")+"</div>";
+  S.garminSnapshot={syncedAt:new Date().toISOString(),activities:runs,recoverySources:recovery&&recovery.sources?recovery.sources:null};save();
   html+=window.renderRecoveryIntelligence?window.renderRecoveryIntelligence(recovery,runs,S.rd):"";
+  html+=window.CoachDecision?window.CoachDecision.render({activities:runs,recoverySources:S.garminSnapshot.recoverySources,checkin:cv()}):"";
+  html+=window.CoachDecision?window.CoachDecision.renderFeedback(runs,S.garminFeedback||{}):"";
   html+="<div class='src'>Skor kualitas tidur, readiness, dan training load fisiologis tidak dihitung tanpa definisi dan validasi yang memadai.</div>";
   html+="<h3 style='margin-top:18px'>Aktivitas terbaru</h3>";
   html+="<div style='margin-top:10px;max-height:340px;overflow:auto'>";
@@ -152,6 +156,7 @@ async function syncGarmin(){
   box.innerHTML=html;state.textContent="Berhasil · "+new Date(j.fetchedAt).toLocaleString("id-ID");
  }catch(e){state.textContent="Gagal";box.innerHTML="<span style='color:var(--st)'>"+esc(e.message)+"</span>";}
 }
+function saveWorkoutFeedback(id,field,value){if(!S.garminFeedback)S.garminFeedback={};if(!S.garminFeedback[id])S.garminFeedback[id]={};S.garminFeedback[id][field]=value===""?null:Number(value);S.garminFeedback[id].updatedAt=new Date().toISOString();save();}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
 var $=function(i){return document.getElementById(i)};
 
@@ -256,7 +261,7 @@ function viewPlan(){
  if(F.short)h+="<div class='warn'>Waktu menuju race kurang dari ideal ("+c.mn+" minggu). Program dipadatkan, jadi jangan menaikkan volume lebih cepat dari yang tertera.</div>";
  if(F.inj.length)h+="<div class='warn'>Mode cedera aktif ("+F.inj.map(function(k){return INJ[k].n}).join(", ")+"): volume dikurangi ±15% dan sesi interval diganti tempo ringan. "+F.inj.map(function(k){return INJ[k].run}).join(" ")+"</div>";
  h+="<h2>Kondisi hari ini</h2><div class='chips'>"+[["g","Segar"],["b","Biasa"],["t","Lelah / nyeri"]].map(function(x){return "<button class='chip"+(S.rd===x[0]?" on":"")+"' onclick=\"S.rd='"+x[0]+"';save();viewPlan()\">"+x[1]+"</button>"}).join("")+"</div>";
- h+="<div class='lgrow'>"+[["sl","Tidur (jam)"],["rhr","HR istirahat"],["hrv","HRV semalam"]].map(function(x){return "<label>"+x[1]+"<input type='number' step='0.1' value='"+(cv()[x[0]]||"")+"' onchange='ck(\""+x[0]+"\",this.value)'></label>"}).join("")+"</div>";
+ h+="<div class='lgrow'>"+[["sl","Tidur (jam)"],["rhr","HR istirahat"],["hrv","HRV semalam"],["pain","Nyeri kaki 0–10"],["fatigue","Lelah 0–10"],["rpe","RPE sesi terakhir"]].map(function(x){return "<label>"+x[1]+"<input type='number' min='0' max='10' step='0.1' value='"+(cv()[x[0]]==null?"":cv()[x[0]])+"' onchange='ck(\""+x[0]+"\",this.value)'></label>"}).join("")+"</div>";
  var rf=ready(),hasIn=!!(cv().sl||cv().rhr||cv().hrv)||S.rd==="t";
  if(rf.length>=2)h+="<div class='warn bad'>Sinyal kelelahan: "+rf.join(", ")+". Hari ini istirahat atau easy 30–40 menit di bawah HR 138. Lewati satu sesi lebih murah daripada cedera.</div>";
  else if(rf.length===1)h+="<div class='warn'>Satu sinyal: "+rf[0]+". Ganti sesi kualitas atau long run hari ini dengan easy pendek.</div>";
@@ -265,13 +270,14 @@ function viewPlan(){
  h+="<div class='card'><h3>Rekap minggu ini</h3><div class='mu'>Selesai "+s.dn+" dari "+s.n+" sesi lari · "+s.ac.toFixed(0)+" dari "+s.pl.toFixed(0)+" km</div></div>"+A.out.map(function(x){return "<div class='warn "+x[0]+"'>"+x[1]+"</div>"}).join("");
  W.d.forEach(function(d,j){h+=dc(i,j,d,td)});
  h+="<h2>Rambu anti-overtraining</h2><div class='card mu'>Kenaikan volume maksimal ±10% per minggu. Satu sesi keras per minggu, sisanya easy (bisa ngobrol). Setiap 4 minggu ada pekan pemulihan. Taper menurunkan volume tetapi menjaga sedikit intensitas. Pace dan watt hanya panduan, utamakan RPE dan kondisi tubuh. HR easy dan long run dijaga di bawah 152 (zona 3). Dari data Garmin, long run kamu sebelumnya sering berada di HR 155–161.</div>";
+ if(S.garminSnapshot&&window.CoachDecision)h+=window.CoachDecision.render({activities:S.garminSnapshot.activities||[],recoverySources:S.garminSnapshot.recoverySources,checkin:cv()});
  $("v-plan").innerHTML=h}
 function mv(n){var l=frozen().weeks.length;VW=Math.max(0,Math.min(l-1,curWk(l)+n));viewPlan();window.scrollTo(0,0)}
 function gw(j){VW=j;viewPlan();window.scrollTo(0,0)}
 function TD(){return new Date().toISOString().slice(0,10)}
 function cv(){return S.ck&&S.ck.d===TD()?S.ck:{}}
 function ck(f,v){if(!S.ck||S.ck.d!==TD())S.ck={d:TD()};S.ck[f]=v;save();viewPlan()}
-function ready(){var c=cv(),f=[],B=G.base;if(+c.sl&&+c.sl<6)f.push("tidur di bawah 6 jam");if(+c.rhr&&+c.rhr>=B.rhr+5)f.push("HR istirahat "+Math.round(c.rhr-B.rhr)+" bpm di atas baseline");if(+c.hrv&&+c.hrv<=B.hrv-10)f.push("HRV turun 10 ms atau lebih dari baseline");if(S.rd==="t")f.push("kamu merasa lelah atau nyeri");return f}
+function ready(){var c=cv(),f=[],B=G.base;if(+c.sl&&+c.sl<6)f.push("tidur di bawah 6 jam");if(+c.rhr&&+c.rhr>=B.rhr+5)f.push("HR istirahat "+Math.round(c.rhr-B.rhr)+" bpm di atas baseline");if(+c.hrv&&+c.hrv<=B.hrv-10)f.push("HRV turun 10 ms atau lebih dari baseline");if(S.rd==="t")f.push("kamu merasa lelah atau nyeri");if(+c.pain>=4)f.push("nyeri kaki ≥4/10");if(+c.fatigue>=8)f.push("kelelahan ≥8/10");return f}
 
 function ex(e){return "<div class='ex'><b>"+e[0]+" · "+e[1]+"</b><span>"+e[2]+"</span></div>"}
 function viewStr(){
