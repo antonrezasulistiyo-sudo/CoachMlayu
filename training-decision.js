@@ -41,7 +41,8 @@
     var k28=runs.filter(function(a){return stamp(a)>=cutoff28;}).reduce(function(s,a){return s+km(a);},0);
     var kPrev28=prev28.reduce(function(s,a){return s+km(a);},0);
     var longest=recent.reduce(function(m,a){return Math.max(m,km(a));},0);
-    return {runs:runs,sessions7:recent.length,km7:k7,kmPrior21:kPrior,baselineWeekly:kPrior/3,km28:k28,kmPrev28:kPrev28,longest7:longest};
+    var longest28=runs.filter(function(a){return stamp(a)>=cutoff28;}).reduce(function(m,a){return Math.max(m,km(a));},0);
+    return {runs:runs,sessions7:recent.length,km7:k7,kmPrior21:kPrior,baselineWeekly:kPrior/3,km28:k28,kmPrev28:kPrev28,longest7:longest,longest28:longest28};
   }
   function analyze(data){
     data=data||{};var ck=data.checkin||{},r=recoveryMetrics(data.recoverySources),l=activityMetrics(data.activities||[]);
@@ -63,6 +64,7 @@
     if(r.bodyBattery!=null&&r.bodyBattery<20){flags.push("Body Battery terakhir sangat rendah (<20); gunakan sebagai konteks, bukan keputusan tunggal.");amber=true;}
     if(l.baselineWeekly>0&&l.km7/l.baselineWeekly>=1.5){flags.push("Volume 7 hari ≥1,5× rata-rata 3 minggu sebelumnya.");amber=true;}
     else if(l.baselineWeekly>0&&l.km7/l.baselineWeekly>=1.3){flags.push("Volume 7 hari meningkat ≥30% dari rata-rata 3 minggu sebelumnya.");amber=true;}
+    if(l.kmPrev28>0&&l.km28/l.kmPrev28>=1.25){flags.push("Volume 28 hari meningkat ≥25% dibanding 28 hari sebelumnya; cek konteks dan pemulihan.");amber=true;}
     if(latestPain!=null&&latestPain>=4){flags.push("Feedback sesi terakhir mencatat nyeri setelah lari ≥4/10.");red=true;}
     else if(latestPain!=null&&latestPain>=2){flags.push("Feedback sesi terakhir mencatat nyeri setelah lari ≥2/10.");amber=true;}
     if(isFinite(rpe)&&rpe>=8){flags.push("RPE sesi terakhir tinggi (≥8/10); pertimbangkan pemulihan sebelum kualitas berikutnya.");amber=true;}
@@ -85,7 +87,8 @@
     h+=metric("Resting HR 7 hari",r.rhr==null?"Belum cukup data":r.rhr.toFixed(0)+" bpm",r.rhrBase==null?"Pembanding belum cukup":"Median pribadi "+r.rhrBase.toFixed(0)+" bpm");
     h+=metric("Body Battery",r.bodyBattery==null?"Belum tersedia":r.bodyBattery+"", "Tidak digunakan sendirian untuk menentukan kesiapan");
     h+=metric("Volume 7 hari",l.km7.toFixed(1)+" km",l.sessions7+" sesi · baseline 3 minggu "+(l.baselineWeekly?l.baselineWeekly.toFixed(1)+" km/minggu":"belum cukup data"));
-    h+=metric("Long run 7 hari",l.longest7.toFixed(1)+" km","Dibaca sebagai beban sesi, bukan target yang harus dikejar");
+    h+=metric("Volume 28 hari",l.km28.toFixed(1)+" km",l.kmPrev28>0?"Perubahan vs 28 hari sebelumnya: "+((l.km28/l.kmPrev28-1)*100).toFixed(1)+"%":"Pembanding 28 hari sebelumnya belum cukup");
+    h+=metric("Long run terpanjang 28 hari",l.longest28.toFixed(1)+" km","Dibaca sebagai beban sesi, bukan target yang harus dikejar");
     h+="<div class='src'>Load management menampilkan volume dan sesi aktual. Tidak memakai acute:chronic ratio sebagai batas cedera, tidak mengarang Training Load Garmin, dan tidak mengubah program otomatis.</div>";
     return h;
   }
