@@ -1,0 +1,100 @@
+/* CoachMlayu Training Decision Engine
+ * Transparent athlete-specific monitoring heuristics; not a medical diagnosis or Garmin score.
+ */
+(function(global){
+  "use strict";
+  function arr(source,keys){
+    if(!source)return [];
+    if(Array.isArray(source))return source;
+    if(Array.isArray(source.data))return arr(source.data,keys);
+    for(var i=0;i<keys.length;i++)if(Array.isArray(source[keys[i]]))return source[keys[i]];
+    return [];
+  }
+  function n(o,keys){for(var i=0;i<keys.length;i++){var v=o&&o[keys[i]];if(v!==null&&v!==undefined&&v!==""&&isFinite(Number(v)))return Number(v);}return null;}
+  function day(o){return String(o&&(o.calendarDate||o.date||o.startTimeLocal||o.startTimeGMT||o.startTime)||"").slice(0,10);}
+  function mean(a){return a.length?a.reduce(function(s,x){return s+x;},0)/a.length:null;}
+  function median(a){if(!a.length)return null;var x=a.slice().sort(function(a,b){return a-b;}),m=Math.floor(x.length/2);return x.length%2?x[m]:(x[m-1]+x[m])/2;}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function dateDaysAgo(days){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-days);return d.toISOString().slice(0,10);}
+  function recoveryMetrics(sources){
+    sources=sources||{};
+    var h=arr(sources.hrv,["hrvSummaries"]).map(function(x){return {d:day(x),v:n(x,["lastNightAvg","lastNightAverage"])};}).filter(function(x){return x.d&&x.v!=null;});
+    var sl=arr(sources.sleep,["dailySleepDTO","sleepSummaries"]).map(function(x){return {d:day(x),v:n(x,["sleepTimeSeconds"])};}).filter(function(x){return x.d&&x.v!=null;});
+    var daily=arr(sources.dailySummary,["dailySummaries"]).map(function(x){return {d:day(x),v:n(x,["restingHeartRate","restingHeartRateInBeatsPerMinute","restingHR"])};}).filter(function(x){return x.d&&x.v!=null;});
+    var bb=arr(sources.bodyBattery,["bodyBatteryValuesArray"]);
+    function pair(a){var r=a.filter(function(x){return x.d>=dateDaysAgo(6);}),p=a.filter(function(x){return x.d<dateDaysAgo(6)&&x.d>=dateDaysAgo(27);});return {recent:r,prior:p};}
+    var hp=pair(h),sp=pair(sl),rp=pair(daily),latestBB=bb.slice().sort(function(a,b){return day(a).localeCompare(day(b));}).pop();
+    var hm=hp.recent.length>=4&&hp.prior.length>=7?mean(hp.recent.map(function(x){return x.v;})):null;
+    var hb=hp.recent.length>=4&&hp.prior.length>=7?median(hp.prior.map(function(x){return x.v;})):null;
+    var sm=sp.recent.length>=4?mean(sp.recent.map(function(x){return x.v;})):null;
+    var rm=rp.recent.length>=4?mean(rp.recent.map(function(x){return x.v;})):null;
+    var rb=rp.prior.length>=7?median(rp.prior.map(function(x){return x.v;})):null;
+    return {hrv:hm,hrvBase:hb,sleepSec:sm,rhr:rm,rhrBase:rb,bodyBattery:n(latestBB,["endLevel","bodyBatteryLevel","level"]),hrvN:hp.recent.length,sleepN:sp.recent.length,rhrN:rp.recent.length};
+  }
+  function activityMetrics(activities){
+    var runs=(activities||[]).filter(function(a){var t=a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();return k.indexOf("run")>=0||k.indexOf("trail")>=0||k.indexOf("treadmill")>=0;});
+    var cutoff7=dateDaysAgo(6),cutoff28=dateDaysAgo(27),cutoff56=dateDaysAgo(55);
+    function stamp(a){return String(a.startTimeLocal||a.startTimeGMT||a.startTime||"").slice(0,10);}
+    var recent=runs.filter(function(a){return stamp(a)>=cutoff7;}),prior=runs.filter(function(a){return stamp(a)<cutoff7&&stamp(a)>=cutoff28;}),prev28=runs.filter(function(a){return stamp(a)<cutoff28&&stamp(a)>=cutoff56;});
+    function km(a){return (Number(a.distance)||0)/1000;}
+    var k7=recent.reduce(function(s,a){return s+km(a);},0),kPrior=prior.reduce(function(s,a){return s+km(a);},0);
+    var k28=runs.filter(function(a){return stamp(a)>=cutoff28;}).reduce(function(s,a){return s+km(a);},0);
+    var kPrev28=prev28.reduce(function(s,a){return s+km(a);},0);
+    var longest=recent.reduce(function(m,a){return Math.max(m,km(a));},0);
+    return {runs:runs,sessions7:recent.length,km7:k7,kmPrior21:kPrior,baselineWeekly:kPrior/3,km28:k28,kmPrev28:kPrev28,longest7:longest};
+  }
+  function analyze(data){
+    data=data||{};var ck=data.checkin||{},r=recoveryMetrics(data.recoverySources),l=activityMetrics(data.activities||[]);
+    var pain=Number(ck.pain),fatigue=Number(ck.fatigue),rpe=Number(ck.rpe),sleep=Number(ck.sl);
+    var flags=[],red=false,amber=false;
+    if(isFinite(pain)&&pain>=4){flags.push("Nyeri kaki/otot "+pain+"/10: jangan lanjutkan sesi lari.");red=true;}
+    else if(isFinite(pain)&&pain>=2){flags.push("Nyeri "+pain+"/10: perlu modifikasi dan pantau respons 24 jam.");amber=true;}
+    if(ck.rd==="t"){flags.push("Check-in subjektif menunjukkan lelah atau nyeri.");red=true;}
+    else if(ck.rd==="b"){flags.push("Kondisi subjektif biasa; jangan menganggap ini otomatis siap untuk sesi keras.");}
+    if(isFinite(fatigue)&&fatigue>=8){flags.push("Kelelahan subjektif tinggi ("+fatigue+"/10).");red=true;}
+    else if(isFinite(fatigue)&&fatigue>=6){flags.push("Kelelahan subjektif meningkat ("+fatigue+"/10).");amber=true;}
+    if(isFinite(sleep)&&sleep>0&&sleep<5.5){flags.push("Tidur terakhir di bawah 5,5 jam.");amber=true;}
+    if(r.sleepSec!=null&&r.sleepSec<21600){flags.push("Rata-rata tidur Garmin 7 hari di bawah 6 jam.");amber=true;}
+    if(r.hrv!=null&&r.hrvBase!=null&&r.hrvBase>0){var hp=(r.hrv-r.hrvBase)/r.hrvBase;if(hp<=-.2){flags.push("HRV 7 hari turun ≥20% dari median pribadi.");amber=true;}}
+    if(r.rhr!=null&&r.rhrBase!=null&&r.rhr-r.rhrBase>=8){flags.push("Resting HR 7 hari naik ≥8 bpm dari median pribadi.");amber=true;}
+    if(r.bodyBattery!=null&&r.bodyBattery<20){flags.push("Body Battery terakhir sangat rendah (<20); gunakan sebagai konteks, bukan keputusan tunggal.");amber=true;}
+    if(l.baselineWeekly>0&&l.km7/l.baselineWeekly>=1.5){flags.push("Volume 7 hari ≥1,5× rata-rata 3 minggu sebelumnya.");amber=true;}
+    if(l.baselineWeekly>0&&l.km7/l.baselineWeekly>=1.3){flags.push("Volume 7 hari meningkat ≥30% dari rata-rata 3 minggu sebelumnya.");amber=true;}
+    if(isFinite(rpe)&&rpe>=8){flags.push("RPE sesi terakhir tinggi (≥8/10); pertimbangkan pemulihan sebelum kualitas berikutnya.");amber=true;}
+    var hasCheck=ck.rd||ck.pain!==undefined||ck.fatigue!==undefined||ck.sl;
+    var status,title,advice;
+    if(red){status="rest";title="REST · prioritaskan pemulihan";advice="Batalkan sesi lari hari ini. Jangan mengganti sesi yang terlewat. Bila nyeri berat, memburuk, disertai bengkak, atau mengubah cara berjalan, minta evaluasi klinis.";}
+    else if(amber){status="modify";title="MODIFY · turunkan tuntutan sesi";advice="Ganti sesi kualitas/long run dengan istirahat atau easy sangat ringan 20–40 menit hanya bila bebas nyeri dan terasa membaik saat pemanasan. Hentikan bila gejala meningkat. Evaluasi lagi 24 jam.";}
+    else if(!hasCheck){status="incomplete";title="CHECK-IN BELUM LENGKAP";advice="Isi kondisi subjektif, nyeri, kelelahan, dan tidur sebelum memakai rekomendasi. Data Garmin saja tidak cukup untuk menyatakan siap.";}
+    else{status="proceed";title="PROCEED · ikuti rencana dengan kontrol";advice="Tidak ada pemicu modifikasi pada data yang tersedia. Tetap jalankan sesi sesuai rencana dan batas RPE; hentikan atau ubah bila nyeri muncul atau usaha terasa tidak wajar.";}
+    return {status:status,title:title,advice:advice,flags:flags,recovery:r,load:l,hasCheck:!!hasCheck};
+  }
+  function render(data){
+    var x=analyze(data),r=x.recovery,l=x.load;
+    function metric(label,value,sub){return "<div class='ex'><b>"+esc(label)+" · "+esc(value)+"</b><span>"+esc(sub||"")+"</span></div>";}
+    var h="<h2>Daily Readiness & keputusan latihan</h2><div class='warn "+(x.status==="rest"?"bad":x.status==="proceed"?"ok":"")+"'><b>"+esc(x.title)+"</b><br>"+esc(x.advice)+"</div>";
+    if(x.flags.length)h+="<div class='ex'><b>Alasan keputusan</b>"+x.flags.map(function(f){return "<span>• "+esc(f)+"</span>";}).join("")+"</div>";
+    h+="<div class='mu'>Keputusan transparan berbasis check-in dan tren pribadi. Bukan skor resmi Garmin, diagnosis, atau pengganti penilaian pelatih/tenaga kesehatan.</div>";
+    h+=metric("Tidur Garmin 7 hari",r.sleepSec==null?"Belum cukup data":(r.sleepSec/3600).toFixed(2)+" jam",r.sleepN+" catatan terbaru");
+    h+=metric("HRV 7 hari",r.hrv==null?"Belum cukup data":r.hrv.toFixed(0)+" ms",r.hrvBase==null?"Pembanding belum cukup": "Median pribadi 21 hari "+r.hrvBase.toFixed(0)+" ms");
+    h+=metric("Resting HR 7 hari",r.rhr==null?"Belum cukup data":r.rhr.toFixed(0)+" bpm",r.rhrBase==null?"Pembanding belum cukup":"Median pribadi "+r.rhrBase.toFixed(0)+" bpm");
+    h+=metric("Body Battery",r.bodyBattery==null?"Belum tersedia":r.bodyBattery+"", "Tidak digunakan sendirian untuk menentukan kesiapan");
+    h+=metric("Volume 7 hari",l.km7.toFixed(1)+" km",l.sessions7+" sesi · baseline 3 minggu "+(l.baselineWeekly?l.baselineWeekly.toFixed(1)+" km/minggu":"belum cukup data"));
+    h+=metric("Long run 7 hari",l.longest7.toFixed(1)+" km","Dibaca sebagai beban sesi, bukan target yang harus dikejar");
+    h+="<div class='src'>Load management menampilkan volume dan sesi aktual. Tidak memakai acute:chronic ratio sebagai batas cedera, tidak mengarang Training Load Garmin, dan tidak mengubah program otomatis.</div>";
+    return h;
+  }
+  function feedback(activities,records){
+    var runs=activityMetrics(activities).runs.slice().sort(function(a,b){return String(b.startTimeLocal||b.startTimeGMT||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||""));}).slice(0,6);
+    if(!runs.length)return "<h2>Workout Feedback</h2><div class='mu'>Sinkronkan aktivitas Garmin untuk mencatat respons setelah lari.</div>";
+    records=records||{};var h="<h2>Workout Feedback · respons setelah lari</h2><div class='mu'>Catat RPE dan nyeri. Data ini tersimpan lokal di perangkat dan membantu membaca toleransi latihan.</div>";
+    runs.forEach(function(a){
+      var id=String(a.activityId||a.activityIdPk||a.id||"");if(!id)return;
+      var v=records[id]||{},name=esc(a.activityName||"Lari"),d=esc(String(a.startTimeLocal||a.startTimeGMT||"").replace("T"," ").slice(0,16)),dist=((Number(a.distance)||0)/1000).toFixed(1);
+      h+="<div class='ex'><b>"+name+" · "+dist+" km</b><span>"+d+"</span>";
+      h+="<div class='lgrow'><label>RPE 0–10<input type='number' min='0' max='10' step='1' value='"+esc(v.rpe==null?"":v.rpe)+"' onchange='saveWorkoutFeedback("+JSON.stringify(id)+",\"rpe\",this.value)'></label><label>Nyeri saat lari 0–10<input type='number' min='0' max='10' step='1' value='"+esc(v.painDuring==null?"":v.painDuring)+"' onchange='saveWorkoutFeedback("+JSON.stringify(id)+",\"painDuring\",this.value)'></label><label>Nyeri setelah lari 0–10<input type='number' min='0' max='10' step='1' value='"+esc(v.painAfter==null?"":v.painAfter)+"' onchange='saveWorkoutFeedback("+JSON.stringify(id)+",\"painAfter\",this.value)'></label></div></div>";
+    });
+    return h;
+  }
+  global.CoachDecision={analyze:analyze,render:render,renderFeedback:feedback};
+})(window);
