@@ -46,6 +46,9 @@
   function analyze(data){
     data=data||{};var ck=data.checkin||{},r=recoveryMetrics(data.recoverySources),l=activityMetrics(data.activities||[]);
     var pain=Number(ck.pain),fatigue=Number(ck.fatigue),rpe=Number(ck.rpe),sleep=Number(ck.sl);
+    var fb=data.feedback||{},latestFeedback=Object.keys(fb).map(function(k){return fb[k];}).filter(function(v){return v&&v.updatedAt;}).sort(function(x,y){return String(y.updatedAt).localeCompare(String(x.updatedAt));})[0]||null;
+    if((!isFinite(rpe)||!ck.rpe)&&latestFeedback&&latestFeedback.rpe!=null)rpe=Number(latestFeedback.rpe);
+    var latestPain=latestFeedback&&latestFeedback.painAfter!=null?Number(latestFeedback.painAfter):null;
     var flags=[],red=false,amber=false;
     if(isFinite(pain)&&pain>=4){flags.push("Nyeri kaki/otot "+pain+"/10: jangan lanjutkan sesi lari.");red=true;}
     else if(isFinite(pain)&&pain>=2){flags.push("Nyeri "+pain+"/10: perlu modifikasi dan pantau respons 24 jam.");amber=true;}
@@ -59,9 +62,11 @@
     if(r.rhr!=null&&r.rhrBase!=null&&r.rhr-r.rhrBase>=8){flags.push("Resting HR 7 hari naik ≥8 bpm dari median pribadi.");amber=true;}
     if(r.bodyBattery!=null&&r.bodyBattery<20){flags.push("Body Battery terakhir sangat rendah (<20); gunakan sebagai konteks, bukan keputusan tunggal.");amber=true;}
     if(l.baselineWeekly>0&&l.km7/l.baselineWeekly>=1.5){flags.push("Volume 7 hari ≥1,5× rata-rata 3 minggu sebelumnya.");amber=true;}
-    if(l.baselineWeekly>0&&l.km7/l.baselineWeekly>=1.3){flags.push("Volume 7 hari meningkat ≥30% dari rata-rata 3 minggu sebelumnya.");amber=true;}
+    else if(l.baselineWeekly>0&&l.km7/l.baselineWeekly>=1.3){flags.push("Volume 7 hari meningkat ≥30% dari rata-rata 3 minggu sebelumnya.");amber=true;}
+    if(latestPain!=null&&latestPain>=4){flags.push("Feedback sesi terakhir mencatat nyeri setelah lari ≥4/10.");red=true;}
+    else if(latestPain!=null&&latestPain>=2){flags.push("Feedback sesi terakhir mencatat nyeri setelah lari ≥2/10.");amber=true;}
     if(isFinite(rpe)&&rpe>=8){flags.push("RPE sesi terakhir tinggi (≥8/10); pertimbangkan pemulihan sebelum kualitas berikutnya.");amber=true;}
-    var hasCheck=ck.rd||ck.pain!==undefined||ck.fatigue!==undefined||ck.sl;
+    var hasCheck=!!(ck.rd&&ck.pain!==undefined&&ck.fatigue!==undefined&&Number(ck.sl)>0);
     var status,title,advice;
     if(red){status="rest";title="REST · prioritaskan pemulihan";advice="Batalkan sesi lari hari ini. Jangan mengganti sesi yang terlewat. Bila nyeri berat, memburuk, disertai bengkak, atau mengubah cara berjalan, minta evaluasi klinis.";}
     else if(amber){status="modify";title="MODIFY · turunkan tuntutan sesi";advice="Ganti sesi kualitas/long run dengan istirahat atau easy sangat ringan 20–40 menit hanya bila bebas nyeri dan terasa membaik saat pemanasan. Hentikan bila gejala meningkat. Evaluasi lagi 24 jam.";}
