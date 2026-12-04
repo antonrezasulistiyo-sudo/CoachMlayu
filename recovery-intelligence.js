@@ -47,6 +47,7 @@
       metrics.push(["Tidur rata-rata 7 hari",fmt(sa/3600,2)+" jam","Periode pembanding: "+fmt(sb/3600,2)+" jam"]);
       if(sa<21600)flags.push({level:"bad",text:"Rata-rata tidur 7 hari di bawah 6 jam."});
       else if(diff<=-45)flags.push({level:"warn",text:"Durasi tidur turun "+Math.abs(diff).toFixed(0)+" menit dibanding periode pribadi sebelumnya."});
+      var sleepBelowTarget=sa<25200;
     }else metrics.push(["Tidur","Belum cukup sampel","Butuh ≥4 malam pada 7 hari terakhir dan ≥7 pada periode pembanding."]);
     if(rw.recent.length>=4&&rw.prior.length>=7){
       enough++;var ra=mean(rw.recent.map(function(x){return x.v;})),rb=median(rw.prior.map(function(x){return x.v;})),delta=ra-rb;
@@ -78,7 +79,13 @@
     var title,level,advice;
     if(bad>=2){title="Perlu recovery";level="bad";advice="Tunda sesi kualitas dan long run berat. Pilih istirahat atau aktivitas sangat ringan hanya bila bebas nyeri dan terasa nyaman. Evaluasi ulang setelah tidur dan kondisi membaik.";}
     else if(flags.length){title="Kurangi beban sementara";level="warn";advice="Pertimbangkan mengganti sesi kualitas menjadi easy pendek atau istirahat. Jangan mengejar sesi yang terlewat; cek kembali tren dalam 24–48 jam.";}
-    else if(enough>=2){title="Tidak ada sinyal tren besar";level="ok";advice="Data yang tersedia belum menunjukkan penyimpangan besar pada indikator yang dapat dibandingkan. Ikuti rencana hanya jika RPE, kondisi kaki, dan check-in harian juga baik.";}
+    else if(enough>=2){
+      title=sleepBelowTarget?"Tren relatif stabil · tidur perlu ditingkatkan":"Tidak ada sinyal tren besar";
+      level="ok";
+      advice=sleepBelowTarget
+        ?"HRV dan indikator lain yang tersedia belum menunjukkan penyimpangan besar, tetapi tidur rata-rata masih di bawah patokan pemantauan aplikasi 7 jam. Prioritaskan tambahan waktu tidur; ikuti rencana hanya jika RPE, kondisi kaki, dan check-in harian juga baik."
+        :"Data yang tersedia belum menunjukkan penyimpangan besar pada indikator yang dapat dibandingkan. Ikuti rencana hanya jika RPE, kondisi kaki, dan check-in harian juga baik.";
+    }
     else{title="Data belum cukup untuk rekomendasi";level="warn";advice="Lanjutkan pengumpulan data dan gunakan check-in subjektif. Tidak adanya sinyal bukan bukti bahwa tubuh sudah pulih.";}
     var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});};
     var html="<h3 style='margin-top:18px'>Recovery Intelligence · tren pribadi</h3>";
