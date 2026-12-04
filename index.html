@@ -54,6 +54,7 @@ a{color:var(--ac)}
 <body>
 <main><section id="v-plan"></section><section id="v-str" class="hide"></section><section id="v-race" class="hide"></section><section id="v-set" class="hide"></section></main>
 <nav><button data-v="plan" class="on">Program</button><button data-v="str">Strength</button><button data-v="race">Race</button><button data-v="set">Profil</button></nav>
+<script src="recovery-intelligence.js"></script>
 <script>
 var KEY="rp_v1";
 var D={"5":{n:"5K",d:5,def:10,mn:8,mx:12,pk:[30,50],cap:12,tp:1,g:"25:00"},"10":{n:"10K",d:10,def:12,mn:8,mx:14,pk:[35,60],cap:16,tp:1,g:"52:00"},"21":{n:"Half Marathon",d:21.0975,def:14,mn:10,mx:18,pk:[40,75],cap:24,tp:2,g:"1:55"},"42":{n:"Marathon",d:42.195,def:18,mn:14,mx:22,pk:[50,95],cap:32,tp:3,g:"4:15"},"50":{n:"Ultra 50K",d:50,def:20,mn:16,mx:26,pk:[60,110],cap:38,tp:3,g:"6:30"}};
@@ -142,6 +143,7 @@ async function syncGarmin(){
       html+="<details class='ex'><summary><b>Data mentah · "+labels[k]+"</b> · "+summary+"</summary><pre style='white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;max-height:260px;overflow:auto'>"+esc(JSON.stringify(rows.slice(-3),null,2)||"Tidak ada data")+"</pre></details>";
     });
   }else html+="<div class='warn'>"+esc(recoveryError||"Data recovery Garmin belum tersedia.")+"</div>";
+  html+=window.renderRecoveryIntelligence?window.renderRecoveryIntelligence(recovery,runs,S.rd):"";
   html+="<div class='src'>Skor kualitas tidur, readiness, dan training load fisiologis tidak dihitung tanpa definisi dan validasi yang memadai.</div>";
   html+="<h3 style='margin-top:18px'>Aktivitas terbaru</h3>";
   html+="<div style='margin-top:10px;max-height:340px;overflow:auto'>";
