@@ -68,7 +68,7 @@
     if(latestPain!=null&&latestPain>=4){flags.push("Feedback sesi terakhir mencatat nyeri setelah lari ≥4/10.");red=true;}
     else if(latestPain!=null&&latestPain>=2){flags.push("Feedback sesi terakhir mencatat nyeri setelah lari ≥2/10.");amber=true;}
     if(isFinite(rpe)&&rpe>=8){flags.push("RPE sesi terakhir tinggi (≥8/10); pertimbangkan pemulihan sebelum kualitas berikutnya.");amber=true;}
-    var hasCheck=!!(ck.rd&&ck.pain!==undefined&&ck.fatigue!==undefined&&Number(ck.sl)>0);
+    var hasCheck=!!(ck.rd&&ck.pain!==undefined&&ck.pain!==""&&ck.fatigue!==undefined&&ck.fatigue!==""&&Number(ck.sl)>0);
     var status,title,advice;
     if(red){status="rest";title="REST · prioritaskan pemulihan";advice="Batalkan sesi lari hari ini. Jangan mengganti sesi yang terlewat. Bila nyeri berat, memburuk, disertai bengkak, atau mengubah cara berjalan, minta evaluasi klinis.";}
     else if(amber){status="modify";title="MODIFY · turunkan tuntutan sesi";advice="Ganti sesi kualitas/long run dengan istirahat atau easy sangat ringan 20–40 menit hanya bila bebas nyeri dan terasa membaik saat pemanasan. Hentikan bila gejala meningkat. Evaluasi lagi 24 jam.";}
