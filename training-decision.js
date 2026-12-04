@@ -53,7 +53,7 @@
     var flags=[],red=false,amber=false;
     if(isFinite(pain)&&pain>=4){flags.push("Nyeri kaki/otot "+pain+"/10: jangan lanjutkan sesi lari.");red=true;}
     else if(isFinite(pain)&&pain>=2){flags.push("Nyeri "+pain+"/10: perlu modifikasi dan pantau respons 24 jam.");amber=true;}
-    if(ck.rd==="t"){flags.push("Check-in subjektif menunjukkan lelah atau nyeri.");red=true;}
+    if(ck.rd==="t"){flags.push("Check-in subjektif menunjukkan lelah atau nyeri; turunkan tuntutan sesi dan cek skor nyeri/kelelahan.");amber=true;}
     else if(ck.rd==="b"){flags.push("Kondisi subjektif biasa; jangan menganggap ini otomatis siap untuk sesi keras.");}
     if(isFinite(fatigue)&&fatigue>=8){flags.push("Kelelahan subjektif tinggi ("+fatigue+"/10).");red=true;}
     else if(isFinite(fatigue)&&fatigue>=6){flags.push("Kelelahan subjektif meningkat ("+fatigue+"/10).");amber=true;}
