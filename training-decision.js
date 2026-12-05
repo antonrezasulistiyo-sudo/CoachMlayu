@@ -119,13 +119,19 @@
   }
   function feedback(activities,records){
     var runs=activityMetrics(activities).runs.slice().sort(function(a,b){return String(b.startTimeLocal||b.startTimeGMT||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||""));}).slice(0,6);
-    if(!runs.length)return "<h2>Workout Feedback</h2><div class='mu'>Sinkronkan aktivitas Garmin untuk mencatat respons setelah lari.</div>";
-    records=records||{};var h="<h2>Workout Feedback · respons setelah lari</h2><div class='mu'>Catat RPE dan nyeri. Data ini tersimpan lokal di perangkat dan membantu membaca toleransi latihan.</div>";
+    if(!runs.length)return "<h2>Workout Feedback</h2><div class='mu'>Sinkronkan aktivitas Garmin untuk membaca evaluasi setelah lari.</div>";
+    records=records||{};
+    var h="<h2>Workout Feedback · respons setelah lari</h2><div class='mu'>RPE dan feeling diambil otomatis dari Self Evaluation Garmin bila tersedia. Input manual hanya untuk nyeri, karena jam tidak dapat mengukur nyeri kaki.</div>";
     runs.forEach(function(a){
       var id=String(a.activityId||a.activityIdPk||a.id||"");if(!id)return;
-      var v=records[id]||{},name=esc(a.activityName||"Lari"),d=esc(String(a.startTimeLocal||a.startTimeGMT||"").replace("T"," ").slice(0,16)),dist=((Number(a.distance)||0)/1000).toFixed(1);
+      var v=records[id]||{},g=a.garminSelfEvaluation||{},name=esc(a.activityName||"Lari"),d=esc(String(a.startTimeLocal||a.startTimeGMT||"").replace("T"," ").slice(0,16)),dist=((Number(a.distance)||0)/1000).toFixed(1);
+      var rpeText=g.rpe!=null?Number(g.rpe).toFixed(1).replace(/\\.0$/,"")+"/10":"Belum tersedia dari Garmin";
+      var feelText=g.feeling?esc(g.feeling):"Belum tersedia dari Garmin";
       h+="<div class='ex'><b>"+name+" · "+dist+" km</b><span>"+d+"</span>";
-      h+="<div class='lgrow'><label>RPE 0–10<input type='number' min='0' max='10' step='1' value='"+esc(v.rpe==null?"":v.rpe)+"' onchange='saveWorkoutFeedback("+JSON.stringify(id)+",\"rpe\",this.value)'></label><label>Nyeri saat lari 0–10<input type='number' min='0' max='10' step='1' value='"+esc(v.painDuring==null?"":v.painDuring)+"' onchange='saveWorkoutFeedback("+JSON.stringify(id)+",\"painDuring\",this.value)'></label><label>Nyeri setelah lari 0–10<input type='number' min='0' max='10' step='1' value='"+esc(v.painAfter==null?"":v.painAfter)+"' onchange='saveWorkoutFeedback("+JSON.stringify(id)+",\"painAfter\",this.value)'></label></div></div>";
+      h+="<div class='ex'><b>RPE Garmin · "+esc(rpeText)+"</b><span>Feeling Garmin · "+feelText+"</span></div>";
+      if(!g.available)h+="<div class='mu'>Detail Self Evaluation belum berhasil dibaca. Coba sinkronkan lagi.</div>";
+      else if(!g.evaluated)h+="<div class='mu'>Belum ada Self Evaluation untuk aktivitas ini. Pastikan Self Evaluation di jam diatur ke Always.</div>";
+      h+="<div class='lgrow'><label>Nyeri saat lari 0–10<input type='number' min='0' max='10' step='1' value='"+esc(v.painDuring==null?"":v.painDuring)+"' onchange='saveWorkoutFeedback("+JSON.stringify(id)+',"painDuring",this.value)'></label><label>Nyeri setelah lari 0–10<input type='number' min='0' max='10' step='1' value='"+esc(v.painAfter==null?"":v.painAfter)+"' onchange='saveWorkoutFeedback("+JSON.stringify(id)+',"painAfter",this.value)'></label></div></div>";
     });
     return h;
   }
