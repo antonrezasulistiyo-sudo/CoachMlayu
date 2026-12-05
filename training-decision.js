@@ -109,7 +109,8 @@
     h+=metric("Body Battery",r.bodyBattery==null?"Belum tersedia":r.bodyBattery+"", "Tidak digunakan sendirian untuk menentukan kesiapan");
     h+=metric("Volume 7 hari",l.km7.toFixed(1)+" km",l.sessions7+" sesi · baseline 3 minggu "+(l.baselineWeekly?l.baselineWeekly.toFixed(1)+" km/minggu":"belum cukup data"));
     h+=metric("Durasi lari 7 hari",l.durationSec7>0?(l.durationSec7/3600).toFixed(1)+" jam":"Belum tersedia", "Akumulasi durasi aktivitas Garmin yang terbaca");
-    h+=metric("Pace rata-rata 7 hari",l.paceSecKm7!=null?Math.floor(l.paceSecKm7/60)+":"+String(Math.round(l.paceSecKm7%60)).padStart(2,"0")+"/km":"Belum tersedia", "Pace gabungan berbobot jarak; bukan target pace");
+    var paceRounded=l.paceSecKm7==null?null:Math.round(l.paceSecKm7);
+    h+=metric("Pace rata-rata 7 hari",paceRounded!=null?Math.floor(paceRounded/60)+":"+String(paceRounded%60).padStart(2,"0")+"/km":"Belum tersedia", "Pace gabungan berbobot jarak; bukan target pace");
     h+=metric("HR rata-rata aktivitas 7 hari",l.avgHr7!=null?l.avgHr7.toFixed(0)+" bpm":"Belum tersedia", "Rata-rata berbobot durasi dari aktivitas dengan HR tercatat");
     h+=metric("Volume 28 hari",l.km28.toFixed(1)+" km",l.kmPrev28>0?"Perubahan vs 28 hari sebelumnya: "+((l.km28/l.kmPrev28-1)*100).toFixed(1)+"%":"Pembanding 28 hari sebelumnya belum cukup");
     h+=metric("Long run terpanjang 28 hari",l.longest28.toFixed(1)+" km","Dibaca sebagai beban sesi, bukan target yang harus dikejar");
