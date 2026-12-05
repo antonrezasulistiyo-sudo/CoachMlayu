@@ -15,7 +15,7 @@
   function mean(a){return a.length?a.reduce(function(s,x){return s+x;},0)/a.length:null;}
   function median(a){if(!a.length)return null;var x=a.slice().sort(function(a,b){return a-b;}),m=Math.floor(x.length/2);return x.length%2?x[m]:(x[m-1]+x[m])/2;}
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-  function dateDaysAgo(days){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-days);return d.toISOString().slice(0,10);}
+  function dateDaysAgo(days){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-days);return String(d.getFullYear())+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
   function recoveryMetrics(sources){
     sources=sources||{};
     var h=arr(sources.hrv,["hrvSummaries"]).map(function(x){return {d:day(x),v:n(x,["lastNightAvg","lastNightAverage"])};}).filter(function(x){return x.d&&x.v!=null;});
@@ -80,6 +80,14 @@
     var x=analyze(data),r=x.recovery,l=x.load;
     function metric(label,value,sub){return "<div class='ex'><b>"+esc(label)+" · "+esc(value)+"</b><span>"+esc(sub||"")+"</span></div>";}
     var h="<h2>Daily Readiness & keputusan latihan</h2><div class='warn "+(x.status==="rest"?"bad":x.status==="proceed"?"ok":"")+"'><b>"+esc(x.title)+"</b><br>"+esc(x.advice)+"</div>";
+    var ns=data.nextSession;
+    h+="<div class='card'><b>Sesi berikutnya · "+(ns?esc(ns.day)+" · "+esc(ns.type):"Tidak ada sesi lari tersisa minggu ini")+"</b>"+(ns?"<div class='mu' style='margin-top:6px'>"+esc(ns.detail)+"</div>":"");
+    if(!ns)h+="<div class='mu'>Periksa kembali jadwal pada minggu berikutnya.</div>";
+    else if(x.status==="rest")h+="<div class='warn bad'>Tunda sesi ini. Jangan memindah atau menggandakan sesi yang terlewat. Evaluasi gejala dan check-in kembali sebelum berlari.</div>";
+    else if(x.status==="modify")h+="<div class='warn'>Jangan lakukan bagian kualitas atau long run sesuai rencana. Pilih istirahat; easy 20–40 menit hanya bila bebas nyeri dan terasa membaik saat pemanasan. Hentikan jika gejala meningkat.</div>";
+    else if(x.status==="incomplete")h+="<div class='warn'>Lengkapi check-in sebelum mengambil keputusan. Sementara itu jangan menjalankan sesi kualitas/long run dengan intensitas penuh.</div>";
+    else h+="<div class='warn ok'>Pertahankan sesi sesuai rencana, tanpa menambah jarak atau intensitas. Gunakan RPE dan respons kaki sebagai batas.</div>";
+    h+="</div>";
     if(x.flags.length)h+="<div class='ex'><b>Alasan keputusan</b>"+x.flags.map(function(f){return "<span>• "+esc(f)+"</span>";}).join("")+"</div>";
     h+="<div class='mu'>Keputusan transparan berbasis check-in dan tren pribadi. Bukan skor resmi Garmin, diagnosis, atau pengganti penilaian pelatih/tenaga kesehatan.</div>";
     h+=metric("Tidur Garmin 7 hari",r.sleepSec==null?"Belum cukup data":(r.sleepSec/3600).toFixed(2)+" jam",r.sleepN+" catatan terbaru");
