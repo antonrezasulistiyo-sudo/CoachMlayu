@@ -69,12 +69,16 @@
     else if(latestPain!=null&&latestPain>=2){flags.push("Feedback sesi terakhir mencatat nyeri setelah lari ≥2/10.");amber=true;}
     if(isFinite(rpe)&&rpe>=8){flags.push("RPE sesi terakhir tinggi (≥8/10); pertimbangkan pemulihan sebelum kualitas berikutnya.");amber=true;}
     var hasCheck=!!(ck.rd&&ck.pain!==undefined&&ck.pain!==""&&ck.fatigue!==undefined&&ck.fatigue!==""&&Number(ck.sl)>0);
+    var syncTime=data.syncedAt?new Date(data.syncedAt).getTime():NaN;
+    var syncAgeHours=isFinite(syncTime)?Math.max(0,(Date.now()-syncTime)/3600000):Infinity;
+    var syncStale=syncAgeHours>36;
     var status,title,advice;
     if(red){status="rest";title="REST · prioritaskan pemulihan";advice="Batalkan sesi lari hari ini. Jangan mengganti sesi yang terlewat. Bila nyeri berat, memburuk, disertai bengkak, atau mengubah cara berjalan, minta evaluasi klinis.";}
     else if(amber){status="modify";title="MODIFY · turunkan tuntutan sesi";advice="Ganti sesi kualitas/long run dengan istirahat atau easy sangat ringan 20–40 menit hanya bila bebas nyeri dan terasa membaik saat pemanasan. Hentikan bila gejala meningkat. Evaluasi lagi 24 jam.";}
     else if(!hasCheck){status="incomplete";title="CHECK-IN BELUM LENGKAP";advice="Isi kondisi subjektif, nyeri, kelelahan, dan tidur sebelum memakai rekomendasi. Data Garmin saja tidak cukup untuk menyatakan siap.";}
+    else if(syncStale){status="incomplete";title="DATA GARMIN PERLU DISINKRONKAN";advice="Check-in subjektif tersedia, tetapi sinkronisasi Garmin terakhir lebih dari 36 jam lalu atau belum tercatat. Sinkronkan ulang sebelum memakai rekomendasi penuh; sementara jangan menaikkan intensitas.";}
     else{status="proceed";title="PROCEED · ikuti rencana dengan kontrol";advice="Tidak ada pemicu modifikasi pada data yang tersedia. Tetap jalankan sesi sesuai rencana dan batas RPE; hentikan atau ubah bila nyeri muncul atau usaha terasa tidak wajar.";}
-    return {status:status,title:title,advice:advice,flags:flags,recovery:r,load:l,hasCheck:!!hasCheck};
+    return {status:status,title:title,advice:advice,flags:flags,recovery:r,load:l,hasCheck:!!hasCheck,syncStale:syncStale,syncAgeHours:syncAgeHours};
   }
   function render(data){
     var x=analyze(data),r=x.recovery,l=x.load;
@@ -85,11 +89,12 @@
     if(!ns)h+="<div class='mu'>Periksa kembali jadwal pada minggu berikutnya.</div>";
     else if(x.status==="rest")h+="<div class='warn bad'>Tunda sesi ini. Jangan memindah atau menggandakan sesi yang terlewat. Evaluasi gejala dan check-in kembali sebelum berlari.</div>";
     else if(x.status==="modify")h+="<div class='warn'>Jangan lakukan bagian kualitas atau long run sesuai rencana. Pilih istirahat; easy 20–40 menit hanya bila bebas nyeri dan terasa membaik saat pemanasan. Hentikan jika gejala meningkat.</div>";
-    else if(x.status==="incomplete")h+="<div class='warn'>Lengkapi check-in sebelum mengambil keputusan. Sementara itu jangan menjalankan sesi kualitas/long run dengan intensitas penuh.</div>";
+    else if(x.status==="incomplete")h+=x.hasCheck?"<div class='warn'>Sinkronkan Garmin terlebih dahulu agar keputusan memakai data terbaru. Sementara itu jangan menaikkan intensitas atau mengejar sesi yang terlewat.</div>":"<div class='warn'>Lengkapi check-in sebelum mengambil keputusan. Sementara itu jangan menjalankan sesi kualitas/long run dengan intensitas penuh.</div>";
     else h+="<div class='warn ok'>Pertahankan sesi sesuai rencana, tanpa menambah jarak atau intensitas. Gunakan RPE dan respons kaki sebagai batas.</div>";
     h+="</div>";
     if(x.flags.length)h+="<div class='ex'><b>Alasan keputusan</b>"+x.flags.map(function(f){return "<span>• "+esc(f)+"</span>";}).join("")+"</div>";
     h+="<div class='mu'>Keputusan transparan berbasis check-in dan tren pribadi. Bukan skor resmi Garmin, diagnosis, atau pengganti penilaian pelatih/tenaga kesehatan.</div>";
+    h+=metric("Sinkronisasi Garmin",!isFinite(x.syncAgeHours)?"Belum tercatat":x.syncAgeHours.toFixed(0)+" jam lalu",x.syncStale?"Data terlalu lama untuk keputusan penuh":"Data diperbarui dalam 36 jam terakhir");
     h+=metric("Tidur Garmin 7 hari",r.sleepSec==null?"Belum cukup data":(r.sleepSec/3600).toFixed(2)+" jam",r.sleepN+" catatan terbaru");
     h+=metric("HRV 7 hari",r.hrv==null?"Belum cukup data":r.hrv.toFixed(0)+" ms",r.hrvBase==null?"Pembanding belum cukup": "Median pribadi 21 hari "+r.hrvBase.toFixed(0)+" ms");
     h+=metric("Resting HR 7 hari",r.rhr==null?"Belum cukup data":r.rhr.toFixed(0)+" bpm",r.rhrBase==null?"Pembanding belum cukup":"Median pribadi "+r.rhrBase.toFixed(0)+" bpm");
