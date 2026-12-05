@@ -42,7 +42,15 @@
     var kPrev28=prev28.reduce(function(s,a){return s+km(a);},0);
     var longest=recent.reduce(function(m,a){return Math.max(m,km(a));},0);
     var longest28=runs.filter(function(a){return stamp(a)>=cutoff28;}).reduce(function(m,a){return Math.max(m,km(a));},0);
-    return {runs:runs,sessions7:recent.length,km7:k7,kmPrior21:kPrior,baselineWeekly:kPrior/3,km28:k28,kmPrev28:kPrev28,longest7:longest,longest28:longest28};
+    var duration7=0,hrWeighted=0,hrSeconds=0;
+    recent.forEach(function(a){
+      var d=n(a,["duration","movingDuration","elapsedDuration"]);
+      if(d!=null&&d>0)duration7+=d;
+      var hr=n(a,["averageHR","avgHR","averageHeartRate"]);
+      if(hr!=null&&hr>0){var weight=d!=null&&d>0?d:1;hrWeighted+=hr*weight;hrSeconds+=weight;}
+    });
+    var pace7=k7>0&&duration7>0?duration7/k7:null;
+    return {runs:runs,sessions7:recent.length,km7:k7,kmPrior21:kPrior,baselineWeekly:kPrior/3,km28:k28,kmPrev28:kPrev28,longest7:longest,longest28:longest28,durationSec7:duration7,avgHr7:hrSeconds>0?hrWeighted/hrSeconds:null,paceSecKm7:pace7};
   }
   function analyze(data){
     data=data||{};var ck=data.checkin||{},r=recoveryMetrics(data.recoverySources),l=activityMetrics(data.activities||[]);
@@ -100,6 +108,9 @@
     h+=metric("Resting HR 7 hari",r.rhr==null?"Belum cukup data":r.rhr.toFixed(0)+" bpm",r.rhrBase==null?"Pembanding belum cukup":"Median pribadi "+r.rhrBase.toFixed(0)+" bpm");
     h+=metric("Body Battery",r.bodyBattery==null?"Belum tersedia":r.bodyBattery+"", "Tidak digunakan sendirian untuk menentukan kesiapan");
     h+=metric("Volume 7 hari",l.km7.toFixed(1)+" km",l.sessions7+" sesi · baseline 3 minggu "+(l.baselineWeekly?l.baselineWeekly.toFixed(1)+" km/minggu":"belum cukup data"));
+    h+=metric("Durasi lari 7 hari",l.durationSec7>0?(l.durationSec7/3600).toFixed(1)+" jam":"Belum tersedia", "Akumulasi durasi aktivitas Garmin yang terbaca");
+    h+=metric("Pace rata-rata 7 hari",l.paceSecKm7!=null?Math.floor(l.paceSecKm7/60)+":"+String(Math.round(l.paceSecKm7%60)).padStart(2,"0")+"/km":"Belum tersedia", "Pace gabungan berbobot jarak; bukan target pace");
+    h+=metric("HR rata-rata aktivitas 7 hari",l.avgHr7!=null?l.avgHr7.toFixed(0)+" bpm":"Belum tersedia", "Rata-rata berbobot durasi dari aktivitas dengan HR tercatat");
     h+=metric("Volume 28 hari",l.km28.toFixed(1)+" km",l.kmPrev28>0?"Perubahan vs 28 hari sebelumnya: "+((l.km28/l.kmPrev28-1)*100).toFixed(1)+"%":"Pembanding 28 hari sebelumnya belum cukup");
     h+=metric("Long run terpanjang 28 hari",l.longest28.toFixed(1)+" km","Dibaca sebagai beban sesi, bukan target yang harus dikejar");
     h+="<div class='src'>Load management menampilkan volume dan sesi aktual. Tidak memakai acute:chronic ratio sebagai batas cedera, tidak mengarang Training Load Garmin, dan tidak mengubah program otomatis.</div>";
