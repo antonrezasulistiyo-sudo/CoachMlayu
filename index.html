@@ -282,6 +282,14 @@ function viewRace(){var F=frozen(),c=D[F.dist],X=S.gpx,L=LG(),h="<h1>Strategi ra
  h+="<div class='card tw'><table><tr><th>Km</th><th>Grade</th><th>Pace</th><th>Waktu</th></tr>"+rows+"</table></div>";
  h+="<h2>Strategi</h2><div class='card mu'>Mulai ±2% lebih lambat di 10% jarak pertama"+(c.d>=21?", lalu simpan tenaga untuk 25% terakhir dan boleh sedikit lebih cepat":"")+". Di tanjakan jaga usaha, bukan pace. Turunan dipakai ringan agar kaki tidak rusak."+(c.d>=21?"<br><br>Asupan karbo 30–60 g per jam (lebih tinggi bila sudah terlatih) dan minum sesuai rasa haus. Latih strategi ini di long run, jangan mencoba hal baru saat race. Dasar: Jeukendrup, 2014, Sports Med 44(S1):S25–S33 · Hew-Butler et al., 2015, Clin J Sport Med 25(4):303–320.":"")+(c.d>=50?"<br><br>Ultra: jalan cepat di tanjakan lebih dari 8% untuk menghemat tenaga.":"")+"</div>";
  $("v-race").innerHTML=h}
+function nextPlannedSession(W,weekIndex,todayIndex){
+ for(var j=todayIndex;j<7;j++){
+  var d=W.d[j];if(!d||"EQL".indexOf(d[1])<0)continue;
+  var o=LG()[weekIndex+"-"+j]||{};if(o.done)continue;
+  return {day:d[0],type:TAG[d[1]]||d[1],detail:d[2]};
+ }
+ return null;
+}
 function viewPlan(){
  var F=frozen(),pl=F.weeks,c=D[F.dist],i=curWk(pl.length),W=pl[i],pk=Math.max.apply(null,pl.map(function(x){return x.tot})),h="";
  h+="<h1>"+c.n+"</h1><div class='mu'>Target "+esc(F.goal)+" · pace easy "+F.easy+"/km"+(F.cp>0?" · CP "+F.cp+" W":"")+"</div>";
@@ -301,7 +309,7 @@ function viewPlan(){
  h+="<div class='card'><h3>Rekap minggu ini</h3><div class='mu'>Selesai "+s.dn+" dari "+s.n+" sesi lari · "+s.ac.toFixed(1)+" dari "+s.pl.toFixed(1)+" km</div>"+(gm?"<div class='src'>Tercocokkan otomatis dari Garmin: "+gm+" sesi. Jarak aktual mengisi rekap; RPE dan nyeri tetap perlu check-in.</div>":"")+"</div>"+A.out.map(function(x){return "<div class='warn "+x[0]+"'>"+x[1]+"</div>"}).join("");
  W.d.forEach(function(d,j){h+=dc(i,j,d,td)});
  h+="<h2>Rambu anti-overtraining</h2><div class='card mu'>Kenaikan volume maksimal ±10% per minggu. Satu sesi keras per minggu, sisanya easy (bisa ngobrol). Setiap 4 minggu ada pekan pemulihan. Taper menurunkan volume tetapi menjaga sedikit intensitas. Pace dan watt hanya panduan, utamakan RPE dan kondisi tubuh. HR easy dan long run dijaga di bawah 152 (zona 3). Dari data Garmin, long run kamu sebelumnya sering berada di HR 155–161.</div>";
- if(S.garminSnapshot&&window.CoachDecision)h+=window.CoachDecision.render({activities:S.garminSnapshot.activities||[],recoverySources:S.garminSnapshot.recoverySources,checkin:cv(),feedback:S.garminFeedback||{}});
+ if(S.garminSnapshot&&window.CoachDecision)h+=window.CoachDecision.render({activities:S.garminSnapshot.activities||[],recoverySources:S.garminSnapshot.recoverySources,checkin:Object.assign({},cv(),{rd:S.rd}),feedback:S.garminFeedback||{},nextSession:nextPlannedSession(W,i,td)});
  $("v-plan").innerHTML=h}
 function mv(n){var l=frozen().weeks.length;VW=Math.max(0,Math.min(l-1,curWk(l)+n));viewPlan();window.scrollTo(0,0)}
 function gw(j){VW=j;viewPlan();window.scrollTo(0,0)}
