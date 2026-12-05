@@ -313,7 +313,7 @@ function viewPlan(){
  $("v-plan").innerHTML=h}
 function mv(n){var l=frozen().weeks.length;VW=Math.max(0,Math.min(l-1,curWk(l)+n));viewPlan();window.scrollTo(0,0)}
 function gw(j){VW=j;viewPlan();window.scrollTo(0,0)}
-function TD(){return new Date().toISOString().slice(0,10)}
+function TD(){var d=new Date();return String(d.getFullYear())+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function cv(){return S.ck&&S.ck.d===TD()?S.ck:{}}
 function ck(f,v){if(!S.ck||S.ck.d!==TD())S.ck={d:TD()};S.ck[f]=v;save();viewPlan()}
 function ready(){var c=cv(),f=[],B=G.base;if(+c.sl&&+c.sl<6)f.push("tidur di bawah 6 jam");if(+c.rhr&&+c.rhr>=B.rhr+5)f.push("HR istirahat "+Math.round(c.rhr-B.rhr)+" bpm di atas baseline");if(+c.hrv&&+c.hrv<=B.hrv-10)f.push("HRV turun 10 ms atau lebih dari baseline");if(S.rd==="t")f.push("kamu merasa lelah atau nyeri");if(+c.pain>=4)f.push("nyeri kaki ≥4/10");if(+c.fatigue>=8)f.push("kelelahan ≥8/10");return f}
