@@ -125,7 +125,7 @@
     runs.forEach(function(a){
       var id=String(a.activityId||a.activityIdPk||a.id||"");if(!id)return;
       var v=records[id]||{},g=a.garminSelfEvaluation||{},name=esc(a.activityName||"Lari"),d=esc(String(a.startTimeLocal||a.startTimeGMT||"").replace("T"," ").slice(0,16)),dist=((Number(a.distance)||0)/1000).toFixed(1);
-      var rpeText=g.rpe!=null?Number(g.rpe).toFixed(1).replace(/\\.0$/,"")+"/10":"Belum tersedia dari Garmin";
+      var rpeText=g.rpe!=null?Number(g.rpe).toFixed(1).replace(/\.0$/,"")+"/10":"Belum tersedia dari Garmin";
       var feelText=g.feeling?esc(g.feeling):"Belum tersedia dari Garmin";
       h+="<div class='ex'><b>"+name+" · "+dist+" km</b><span>"+d+"</span>";
       h+="<div class='ex'><b>RPE Garmin · "+esc(rpeText)+"</b><span>Feeling Garmin · "+feelText+"</span></div>";
