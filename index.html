@@ -208,7 +208,7 @@ function plan(){
   out.push({w:w,ph:ph,tot:tot,rec:rec,d:[["Sen","R","Istirahat"],["Sel","E",e+" · Strength A"],["Rab","E",er+" · recovery"],["Kam",qk,(race?"":(tot*.22).toFixed(1)+" km total · ")+q+" · Strength B"],["Jum","R","Istirahat / mobilitas"],["Sab",race?"R":"E",race?"Istirahat, makan cukup":sab],["Min","L",lt]]})}
  return out}
 var VW=-1;
-function mkPlan(){var c=cfg(),wk=plan(),n=wk.length,t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()-((t.getDay()+6)%7));var st=t.getTime();if(S.race){var rd=new Date(S.race+"T00:00:00");if(!isNaN(rd.getTime())){rd.setDate(rd.getDate()-((rd.getDay()+6)%7)-(n-1)*7);if(rd.getTime()>st)st=rd.getTime()}}S.plan={v:3,weeks:wk,start:st,dist:S.dist,goal:S.goal,gp:S.gp,cp:S.cp,inj:S.inj.slice(),easy:PC("easy"),short:!!S.race&&weeksN()<c.mn};save()}
+function mkPlan(){var oldVersion=S.plan&&S.plan.v;if(oldVersion===2&&S.log){Object.keys(S.log).forEach(function(k){var p=k.split("-");if(p.length===2&&(+p[1]===0||+p[1]===2))delete S.log[k]})}var c=cfg(),wk=plan(),n=wk.length,t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()-((t.getDay()+6)%7));var st=t.getTime();if(S.race){var rd=new Date(S.race+"T00:00:00");if(!isNaN(rd.getTime())){rd.setDate(rd.getDate()-((rd.getDay()+6)%7)-(n-1)*7);if(rd.getTime()>st)st=rd.getTime()}}S.plan={v:3,weeks:wk,start:st,dist:S.dist,goal:S.goal,gp:S.gp,cp:S.cp,inj:S.inj.slice(),easy:PC("easy"),short:!!S.race&&weeksN()<c.mn};save()}
 function frozen(){if(!S.plan||S.plan.v!==3)mkPlan();return S.plan}
 function curWk(n){if(VW>=0)return Math.min(VW,n-1);var i=Math.floor((Date.now()-frozen().start)/6048e5);return Math.max(0,Math.min(n-1,i))}
 
@@ -221,11 +221,12 @@ function plannedDateKey(F,wi,di){var d=new Date(F.start);d.setDate(d.getDate()+w
 function activityDateKey(a){var raw=a.startTimeLocal||a.startTimeGMT||a.startTime||"";return String(raw).slice(0,10)}
 function activityKey(a){return String(a.activityId||a.activityIdString||a.id||(activityDateKey(a)+"-"+a.distance+"-"+a.duration))}
 function matchGarminToPlan(runs){
- var F=frozen(),L=LG(),used={},matched=0,matchedKm=0,planned=0,items=[];
+ var F=frozen(),L=LG(),used={},matched=0,matchedKm=0,planned=0,items=[],today=dateKey(new Date()),from=new Date();from.setDate(from.getDate()-89);var fromKey=dateKey(from);
  F.weeks.forEach(function(W,wi){W.d.forEach(function(d,di){
   if("EQL".indexOf(d[1])<0)return;
-  planned++;
   var key=wi+"-"+di,day=plannedDateKey(F,wi,di),expected=pk(d[2]);
+  if(day<fromKey||day>today)return;
+  planned++;
   var candidates=runs.filter(function(a){var id=activityKey(a);return activityDateKey(a)===day&&!used[id]&&Number(a.distance)>0;});
   if(!candidates.length)return;
   candidates.sort(function(a,b){
@@ -244,7 +245,7 @@ function garminWeekCount(i,W){var n=0;W.d.forEach(function(d,j){var o=LG()[i+"-"
 
 function tl(i,j,p){var L=LG(),k=i+"-"+j,o=L[k]||{};o.done=!o.done;if(o.done&&o.km==null)o.km=p;L[k]=o;save();viewPlan()}
 function sl(i,j,f,v){var L=LG(),k=i+"-"+j,o=L[k]||{};o[f]=v;L[k]=o;save();viewPlan()}
-function wsum(i,W){var L=LG(),r={pl:0,ac:0,n:0,dn:0,ld:0,pn:0,hr:0};W.d.forEach(function(d,j){if("EQL".indexOf(d[1])<0)return;var o=L[i+"-"+j]||{};r.pl+=pk(d[2]);r.n++;if(o.done){r.dn++;r.ac+=+o.km||0;r.ld+=(+o.km||0)*(+o.rpe||5);if(o.pain)r.pn++;if(d[1]==="E"&&+o.rpe>=7)r.hr++}});return r}
+function wsum(i,W){var L=LG(),r={pl:0,ac:0,n:0,dn:0,ld:0,pn:0,hr:0};W.d.forEach(function(d,j){if("EQL".indexOf(d[1])<0)return;var o=L[i+"-"+j]||{};r.pl+=pk(d[2]);r.n++;if(o.done){r.dn++;r.ac+=+o.km||0;if(o.rpe!=null&&o.rpe!=="")r.ld+=(+o.km||0)*(+o.rpe);if(o.pain)r.pn++;if(d[1]==="E"&&+o.rpe>=7)r.hr++}});return r}
 function advice(i,pl){var s=wsum(i,pl[i]),pr=[],out=[];for(var k=Math.max(0,i-4);k<i;k++){var x=wsum(k,pl[k]);if(x.dn)pr.push(x.ld)}
  var avg=pr.length>=2?pr.reduce(function(a,b){return a+b},0)/pr.length:0,ac=avg?s.ld/avg:0;
  if(s.pn>=2)out.push(["bad","Nyeri tercatat "+s.pn+"× minggu ini. Turunkan volume minggu depan ±20%, ganti sesi kualitas dengan easy, dan periksa ke fisioterapis bila berlanjut."]);
