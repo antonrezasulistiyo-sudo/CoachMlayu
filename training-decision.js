@@ -6,7 +6,7 @@
   function arr(source,keys){
     if(!source)return [];
     if(Array.isArray(source))return source;
-    if(Array.isArray(source.data))return arr(source.data,keys);
+    if(source.data&&source.data!==source){var nested=arr(source.data,keys);if(nested.length)return nested;}
     for(var i=0;i<keys.length;i++)if(Array.isArray(source[keys[i]]))return source[keys[i]];
     return [];
   }
