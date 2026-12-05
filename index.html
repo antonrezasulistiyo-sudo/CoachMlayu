@@ -75,6 +75,20 @@ async function syncGarmin(){
   try{var zr=await fetch("/api/garmin/hr-zones",{headers:{"Accept":"application/json"}});var zj=await zr.json();if(zr.ok&&zj.ok)zoneInfo=zj.zones;else zoneError=zj.error||"Zona HR tidak tersedia";}catch(ze){zoneError="Gagal membaca profil zona HR";}
   var rows=j.activities||[];
   var runs=rows.filter(function(a){var t=a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();return k.indexOf("run")>-1||k.indexOf("trail")>-1||k.indexOf("treadmill")>-1;});
+  // Garmin Personal API exposes activity Self Evaluation through the documented activity detail.
+  // Fetch only the six newest runs shown in Workout Feedback to keep API traffic modest.
+  var feedbackRuns=runs.slice().sort(function(a,b){return String(b.startTimeLocal||b.startTimeGMT||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||""));}).slice(0,6);
+  if(feedbackRuns.length){
+   try{
+    var ids=feedbackRuns.map(function(a){return String(a.activityId||a.activityIdPk||a.id||"");}).filter(function(x){return /^\\d{1,20}$/.test(x);});
+    if(ids.length){
+     var fr=await fetch("/api/garmin/activity-feedback?ids="+encodeURIComponent(ids.join(",")),{headers:{"Accept":"application/json"}});
+     var fj=await fr.json();
+     if(fr.ok&&fj.ok)feedbackRuns.forEach(function(a){var id=String(a.activityId||a.activityIdPk||a.id||"");a.garminSelfEvaluation=fj.details&&fj.details[id]?fj.details[id]:{available:false};});
+     else feedbackRuns.forEach(function(a){a.garminSelfEvaluation={available:false};});
+    }
+   }catch(fe){feedbackRuns.forEach(function(a){a.garminSelfEvaluation={available:false};});}
+  }
   function val(x){return Number(x)||0}
   function date(a){return String(a.startTimeLocal||a.startTimeGMT||"").replace("T"," ").slice(0,16)||"Tanggal tidak tersedia"}
   function km(a){return val(a.distance)/1000}
