@@ -80,7 +80,7 @@ async function syncGarmin(){
   var feedbackRuns=runs.slice().sort(function(a,b){return String(b.startTimeLocal||b.startTimeGMT||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||""));}).slice(0,6);
   if(feedbackRuns.length){
    try{
-    var ids=feedbackRuns.map(function(a){return String(a.activityId||a.activityIdPk||a.id||"");}).filter(function(x){return /^\\d{1,20}$/.test(x);});
+    var ids=feedbackRuns.map(function(a){return String(a.activityId||a.activityIdPk||a.id||"");}).filter(function(x){return /^\d{1,20}$/.test(x);});
     if(ids.length){
      var fr=await fetch("/api/garmin/activity-feedback?ids="+encodeURIComponent(ids.join(",")),{headers:{"Accept":"application/json"}});
      var fj=await fr.json();
