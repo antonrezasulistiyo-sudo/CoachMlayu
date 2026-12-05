@@ -265,7 +265,7 @@ function viewPlan(){
  var rf=ready(),hasIn=!!(cv().sl||cv().rhr||cv().hrv)||S.rd==="t";
  if(rf.length>=2)h+="<div class='warn bad'>Sinyal kelelahan: "+rf.join(", ")+". Hari ini istirahat atau easy 30–40 menit di bawah HR 138. Lewati satu sesi lebih murah daripada cedera.</div>";
  else if(rf.length===1)h+="<div class='warn'>Satu sinyal: "+rf[0]+". Ganti sesi kualitas atau long run hari ini dengan easy pendek.</div>";
- else if(hasIn)h+="<div class='warn ok'>Pemulihan baik, lanjut sesuai rencana.</div>";
+ else if(hasIn){var sleepToday=+cv().sl||0;if(sleepToday>0&&sleepToday<7)h+="<div class='warn'>Check-in tidak menunjukkan red flag, tetapi tidur "+sleepToday.toFixed(1)+" jam masih di bawah target pemantauan 7 jam. Prioritaskan tambahan tidur dan jaga sesi tetap terkontrol; jangan menambah intensitas.</div>";else h+="<div class='warn ok'>Check-in tidak menunjukkan pemicu modifikasi. Lanjut sesuai rencana dengan kontrol RPE dan kondisi kaki.</div>";}
  var A=advice(i,pl),s=A.s,td=(new Date().getDay()+6)%7;
  h+="<div class='card'><h3>Rekap minggu ini</h3><div class='mu'>Selesai "+s.dn+" dari "+s.n+" sesi lari · "+s.ac.toFixed(0)+" dari "+s.pl.toFixed(0)+" km</div></div>"+A.out.map(function(x){return "<div class='warn "+x[0]+"'>"+x[1]+"</div>"}).join("");
  W.d.forEach(function(d,j){h+=dc(i,j,d,td)});
