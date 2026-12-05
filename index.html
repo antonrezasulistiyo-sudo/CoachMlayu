@@ -332,12 +332,8 @@ function viewPlan(){
  var A=advice(i,pl),s=A.s,td=(new Date().getDay()+6)%7;
  var gm=garminWeekCount(i,W);
  h+="<div class='card'><h3>Rekap minggu ini</h3><div class='mu'>Selesai "+s.dn+" dari "+s.n+" sesi lari · "+s.ac.toFixed(1)+" dari "+s.pl.toFixed(1)+" km</div>"+(gm?"<div class='src'>Tercocokkan otomatis dari Garmin: "+gm+" sesi. Jarak aktual mengisi rekap; RPE dan feeling dibaca dari Garmin bila tersedia, sedangkan nyeri tetap perlu check-in.</div>":"")+"</div>"+A.out.map(function(x){return "<div class='warn "+x[0]+"'>"+x[1]+"</div>"}).join("");
- W.d.forEach(function(d,j){h+=dc(i,j,d,td)});
+  if(window.CoachDecision){ if(S.garminSnapshot){h+=window.CoachDecision.render({activities:S.garminSnapshot.activities||[],recoverySources:S.garminSnapshot.recoverySources,checkin:Object.assign({},cv(),{rd:S.rd}),feedback:S.garminFeedback||{},nextSession:nextPlannedSession(W,i,td),syncedAt:S.garminSnapshot.syncedAt});} h+=window.CoachDecision.renderFeedback(S.garminSnapshot?S.garminSnapshot.activities||[]:[],S.garminFeedback||{}); }W.d.forEach(function(d,j){h+=dc(i,j,d,td)});
  h+="<h2>Rambu anti-overtraining</h2><div class='card mu'>Kenaikan volume maksimal ±10% per minggu. Satu sesi keras per minggu, sisanya easy (bisa ngobrol). Setiap 4 minggu ada pekan pemulihan. Taper menurunkan volume tetapi menjaga sedikit intensitas. Pace dan watt hanya panduan, utamakan RPE dan kondisi tubuh. HR easy dan long run dijaga di bawah 152 (zona 3). Dari data Garmin, long run kamu sebelumnya sering berada di HR 155–161.</div>";
- if(S.garminSnapshot&&window.CoachDecision){
-  h+=window.CoachDecision.render({activities:S.garminSnapshot.activities||[],recoverySources:S.garminSnapshot.recoverySources,checkin:Object.assign({},cv(),{rd:S.rd}),feedback:S.garminFeedback||{},nextSession:nextPlannedSession(W,i,td),syncedAt:S.garminSnapshot.syncedAt});
-  h+=window.CoachDecision.renderFeedback(S.garminSnapshot.activities||[],S.garminFeedback||{});
- }
  $("v-plan").innerHTML=h}
 function mv(n){var l=frozen().weeks.length;VW=Math.max(0,Math.min(l-1,curWk(l)+n));viewPlan();window.scrollTo(0,0)}
 function gw(j){VW=j;viewPlan();window.scrollTo(0,0)}
