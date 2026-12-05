@@ -56,6 +56,7 @@ a{color:var(--ac)}
 <nav><button data-v="plan" class="on">Program</button><button data-v="str">Strength</button><button data-v="race">Race</button><button data-v="set">Profil</button></nav>
 <script src="recovery-intelligence.js"></script>
 <script src="training-decision.js"></script>
+<script src="workout-feedback.js"></script>
 <script>
 var KEY="rp_v1";
 var D={"5":{n:"5K",d:5,def:10,mn:8,mx:12,pk:[30,50],cap:12,tp:1,g:"25:00"},"10":{n:"10K",d:10,def:12,mn:8,mx:14,pk:[35,60],cap:16,tp:1,g:"52:00"},"21":{n:"Half Marathon",d:21.0975,def:14,mn:10,mx:18,pk:[40,75],cap:24,tp:2,g:"1:55"},"42":{n:"Marathon",d:42.195,def:18,mn:14,mx:22,pk:[50,95],cap:32,tp:3,g:"4:15"},"50":{n:"Ultra 50K",d:50,def:20,mn:16,mx:26,pk:[60,110],cap:38,tp:3,g:"6:30"}};
@@ -333,7 +334,7 @@ function viewPlan(){
  var gm=garminWeekCount(i,W);
  h+="<div class='card'><h3>Rekap minggu ini</h3><div class='mu'>Selesai "+s.dn+" dari "+s.n+" sesi lari · "+s.ac.toFixed(1)+" dari "+s.pl.toFixed(1)+" km</div>"+(gm?"<div class='src'>Tercocokkan otomatis dari Garmin: "+gm+" sesi. Jarak aktual mengisi rekap; RPE dan feeling dibaca dari Garmin bila tersedia, sedangkan nyeri tetap perlu check-in.</div>":"")+"</div>"+A.out.map(function(x){return "<div class='warn "+x[0]+"'>"+x[1]+"</div>"}).join("");
   if(window.CoachDecision && S.garminSnapshot){h+=window.CoachDecision.render({activities:S.garminSnapshot.activities||[],recoverySources:S.garminSnapshot.recoverySources,checkin:Object.assign({},cv(),{rd:S.rd}),feedback:S.garminFeedback||{},nextSession:nextPlannedSession(W,i,td),syncedAt:S.garminSnapshot.syncedAt});} W.d.forEach(function(d,j){h+=dc(i,j,d,td)});
-  h+="<section id=\"workout-feedback-panel\" class=\"card\" style=\"margin-top:18px;border:1px solid var(--line)\">"; if(window.CoachDecision && typeof window.CoachDecision.renderFeedback==="function"){h+=window.CoachDecision.renderFeedback(S.garminSnapshot?S.garminSnapshot.activities||[]:[],S.garminFeedback||{});}else{h+="<h2>Workout Feedback</h2><div class=\"warn\">Modul feedback belum berhasil dimuat. Muat ulang aplikasi; bila tetap muncul, kirim screenshot bagian ini.</div>";}
+  h+="<section id=\"workout-feedback-panel\" class=\"card\" style=\"margin-top:18px;border:1px solid var(--line)\">"; if(window.WorkoutFeedback && typeof window.WorkoutFeedback.render==="function"){h+=window.WorkoutFeedback.render(S.garminSnapshot?S.garminSnapshot.activities||[]:[],S.garminFeedback||{});}else{h+="<h2>Workout Feedback</h2><div class=\"warn\">Komponen Workout Feedback belum termuat. Coba buka ulang aplikasi; jika tetap muncul, periksa deployment.</div>";}
   h+="</section>";
  h+="<h2>Rambu anti-overtraining</h2><div class='card mu'>Kenaikan volume maksimal ±10% per minggu. Satu sesi keras per minggu, sisanya easy (bisa ngobrol). Setiap 4 minggu ada pekan pemulihan. Taper menurunkan volume tetapi menjaga sedikit intensitas. Pace dan watt hanya panduan, utamakan RPE dan kondisi tubuh. HR easy dan long run dijaga di bawah 152 (zona 3). Dari data Garmin, long run kamu sebelumnya sering berada di HR 155–161.</div>";
  $("v-plan").innerHTML=h}
