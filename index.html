@@ -164,7 +164,7 @@ async function syncGarmin(){
   S.garminSnapshot={syncedAt:new Date().toISOString(),activities:runs,recoverySources:recovery&&recovery.sources?recovery.sources:null};save();
   html+=window.renderRecoveryIntelligence?window.renderRecoveryIntelligence(recovery,runs,S.rd):"";
   html+=window.CoachDecision?window.CoachDecision.render({activities:runs,recoverySources:S.garminSnapshot.recoverySources,checkin:cv(),feedback:S.garminFeedback||{}}):"";
-  html+=window.CoachDecision?window.CoachDecision.renderFeedback(runs,S.garminFeedback||{}):"";
+  html+=window.WorkoutFeedback?window.WorkoutFeedback.render(runs,S.garminFeedback||{}):"";
   html+="<div class='src'>Skor kualitas tidur, readiness, dan training load fisiologis tidak dihitung tanpa definisi dan validasi yang memadai.</div>";
   html+="<h3 style='margin-top:18px'>Aktivitas terbaru</h3>";
   html+="<div style='margin-top:10px;max-height:340px;overflow:auto'>";
@@ -179,6 +179,7 @@ function saveWorkoutFeedback(id,field,value){
  var v=value===""?null:Number(value);
  if(v!==null){if(!isFinite(v))return;v=Math.max(0,Math.min(10,v));}
  S.garminFeedback[id][field]=v;
+ S.garminFeedback[id].activityId=String(id);
  S.garminFeedback[id].updatedAt=new Date().toISOString();
  save();
  if($("v-plan")&&!$("v-plan").classList.contains("hide"))viewPlan();
