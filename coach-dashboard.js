@@ -50,7 +50,7 @@
     var avgPain=painRecent.length?painRecent.reduce(function(s,x){return s+x.pain;},0)/painRecent.length:null;
     html+="<div class='ex'><b>Volume 28 hari · "+kmRecent.toFixed(1)+" km</b><span>"+recent.length+" sesi · "+(dur(recent)/3600).toFixed(1)+" jam aktivitas dengan durasi tercatat</span></div>";
     html+="<div class='ex'><b>Perbandingan 28 hari</b><span>"+(change==null?"Belum cukup data pembanding":(change>=0?"+":"")+change.toFixed(1)+"% dibanding 28 hari sebelumnya ("+kmPrior.toFixed(1)+" km)")+"</span></div>";
-    html+="<div class='ex'><b>Long run terpanjang 28 hari · "+longRecent.toFixed(1)+" km</b><span>Catatan beban sesi, bukan target yang harus dikejar</span></div>";
+    html+="<div class='ex'><b>Aktivitas lari terpanjang 28 hari · "+longRecent.toFixed(1)+" km</b><span>Mencakup latihan maupun lomba/event (termasuk BORMAR); bukan otomatis long run latihan atau target yang harus dikejar</span></div>";
     html+="<div class='ex'><b>RPE Garmin rata-rata · "+(avgRpe==null?"Belum cukup data":avgRpe.toFixed(1)+"/10")+"</b><span>"+rpeRecent.length+" dari "+recent.length+" sesi memiliki Self Evaluation yang terbaca</span></div>";
     html+="<div class='ex'><b>Respons nyeri · "+(avgPain==null?"Belum ada feedback":avgPain.toFixed(1)+"/10 rata-rata nilai tertinggi saat/setelah lari")+"</b><span>"+painRecent.length+" dari "+recent.length+" sesi memiliki catatan nyeri; nilai kosong tidak dianggap nol</span></div>";
     var latest=parsed[0];
