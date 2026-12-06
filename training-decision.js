@@ -60,9 +60,9 @@
   function analyze(data){
     data=data||{};var ck=data.checkin||{},r=recoveryMetrics(data.recoverySources),l=activityMetrics(data.activities||[]),session=latestRunEvaluation(data.activities||[]);
     var pain=ck.pain==null||ck.pain===""?null:Number(ck.pain),fatigue=ck.fatigue==null||ck.fatigue===""?null:Number(ck.fatigue),rpe=ck.rpe==null||ck.rpe===""?null:Number(ck.rpe),sleep=ck.sl==null||ck.sl===""?null:Number(ck.sl);
-    var fb=data.feedback||{},latestFeedback=Object.keys(fb).map(function(k){return fb[k];}).filter(function(v){return v&&v.updatedAt;}).sort(function(x,y){return String(y.updatedAt).localeCompare(String(x.updatedAt));})[0]||null;
+    var fb=data.feedback||{},latestId=session.activity?String(session.activity.activityId||session.activity.activityIdPk||session.activity.id||""):"",latestFeedback=latestId?fb[latestId]||null:null;
     if(rpe==null&&session.available&&session.rpe!=null)rpe=session.rpe;
-    var latestPain=latestFeedback&&latestFeedback.painAfter!=null?Number(latestFeedback.painAfter):null;
+    var latestPain=latestFeedback&&latestFeedback.painAfter!=null&&latestFeedback.painAfter!==""?Number(latestFeedback.painAfter):null;
     var flags=[],red=false,amber=false;
     if(isFinite(pain)&&pain>=4){flags.push("Nyeri kaki/otot "+pain+"/10: jangan lanjutkan sesi lari.");red=true;}
     else if(isFinite(pain)&&pain>=2){flags.push("Nyeri "+pain+"/10: perlu modifikasi dan pantau respons 24 jam.");amber=true;}
@@ -82,7 +82,7 @@
     else if(latestPain!=null&&latestPain>=2){flags.push("Feedback sesi terakhir mencatat nyeri setelah lari ≥2/10.");amber=true;}
     if(rpe!=null&&isFinite(rpe)&&rpe>=8){flags.push("RPE sesi terakhir tinggi (≥8/10); pertimbangkan pemulihan sebelum kualitas berikutnya.");amber=true;}
     if(session.available&&session.feeling&&/^(sangat lemah|lemah)$/i.test(session.feeling)){flags.push("Feeling Garmin pada lari terakhir tercatat \""+session.feeling+"\"; turunkan tuntutan bila rasa lemah masih terasa.");amber=true;}
-    var hasCheck=!!(ck.rd&&ck.pain!==undefined&&ck.pain!==""&&ck.fatigue!==undefined&&ck.fatigue!==""&&Number(ck.sl)>0);
+    var hasCheck=!!(ck.rd&&ck.pain!=null&&ck.pain!==""&&ck.fatigue!=null&&ck.fatigue!==""&&Number(ck.sl)>0);
     var syncTime=data.syncedAt?new Date(data.syncedAt).getTime():NaN;
     var syncAgeHours=isFinite(syncTime)?Math.max(0,(Date.now()-syncTime)/3600000):Infinity;
     var syncStale=syncAgeHours>36;
