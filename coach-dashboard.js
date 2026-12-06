@@ -15,7 +15,7 @@
     if(!runs.length)return "<section class='card'><h3>Coach Dashboard · tren latihan</h3><div class='mu'>Sinkronkan Garmin untuk melihat tren jarak, durasi, RPE, dan respons nyeri.</div></section>";
     feedback=feedback||{};
     var today=new Date(),thisMonday=monday(today),bins=[];
-    for(var i=4;i>=0;i--){var start=new Date(thisMonday);start.setDate(start.getDate()-i*7);var end=new Date(start);end.setDate(end.getDate()+7);bins.push({start:start,end:end,km:0,seconds:0,count:0,longest:0,rpe:[],pain:[]});}
+    for(var i=4;i>=0;i--){var start=new Date(thisMonday);start.setDate(start.getDate()-i*7);var end=new Date(start);end.setDate(end.getDate()+7);bins.push({start:start,end:end,km:0,seconds:0,count:0,longest:0,rpe:[],feeling:[],pain:[]});}
     var parsed=[];
     runs.forEach(function(a){
       var d=dateOf(day(a));if(!d)return;
@@ -26,7 +26,7 @@
       var item={activity:a,date:d,id:id,km:dist,duration:dur,rpe:g.available&&g.evaluated&&g.rpe!=null?Number(g.rpe):null,feeling:g.available&&g.evaluated?g.feeling||null:null,pain:pain};
       parsed.push(item);
       for(var j=0;j<bins.length;j++)if(d>=bins[j].start&&d<bins[j].end){
-        var b=bins[j];b.km+=dist;b.count++;b.longest=Math.max(b.longest,dist);if(dur!=null&&dur>0)b.seconds+=dur;if(item.rpe!=null&&isFinite(item.rpe))b.rpe.push(item.rpe);if(pain!=null)b.pain.push(pain);break;
+        var b=bins[j];b.km+=dist;b.count++;b.longest=Math.max(b.longest,dist);if(dur!=null&&dur>0)b.seconds+=dur;if(item.rpe!=null&&isFinite(item.rpe))b.rpe.push(item.rpe);if(item.feeling)b.feeling.push(String(item.feeling));if(pain!=null)b.pain.push(pain);break;
       }
     });
     parsed.sort(function(a,b){return b.date-a.date;});
@@ -48,16 +48,34 @@
     var rpeRecent=recent.filter(function(x){return x.rpe!=null;}),painRecent=recent.filter(function(x){return x.pain!=null;});
     var avgRpe=rpeRecent.length?rpeRecent.reduce(function(s,x){return s+x.rpe;},0)/rpeRecent.length:null;
     var avgPain=painRecent.length?painRecent.reduce(function(s,x){return s+x.pain;},0)/painRecent.length:null;
+var priorRpe=prior.filter(function(x){return x.rpe!=null;});
+    var priorPain=prior.filter(function(x){return x.pain!=null;});
+    var avgPriorRpe=priorRpe.length?priorRpe.reduce(function(s,x){return s+x.rpe;},0)/priorRpe.length:null;
+    var avgPriorPain=priorPain.length?priorPain.reduce(function(s,x){return s+x.pain;},0)/priorPain.length:null;
+    function feelingCounts(rows){
+      var weak=0,strong=0,normal=0;
+      rows.forEach(function(x){
+        var f=String(x.feeling||"").toLowerCase();
+        if(f==="lemah"||f==="sangat lemah")weak++;
+        else if(f==="kuat"||f==="sangat kuat")strong++;
+        else if(f==="normal")normal++;
+      });
+      return {weak:weak,strong:strong,normal:normal,total:weak+strong+normal};
+    }
+    var feelingRecent=feelingCounts(recent),feelingPrior=feelingCounts(prior);
     html+="<div class='ex'><b>Volume 28 hari · "+kmRecent.toFixed(1)+" km</b><span>"+recent.length+" sesi · "+(dur(recent)/3600).toFixed(1)+" jam aktivitas dengan durasi tercatat</span></div>";
     html+="<div class='ex'><b>Perbandingan 28 hari</b><span>"+(change==null?"Belum cukup data pembanding":(change>=0?"+":"")+change.toFixed(1)+"% dibanding 28 hari sebelumnya ("+kmPrior.toFixed(1)+" km)")+"</span></div>";
     html+="<div class='ex'><b>Aktivitas lari terpanjang 28 hari · "+longRecent.toFixed(1)+" km</b><span>Mencakup latihan maupun lomba/event (termasuk BORMAR); bukan otomatis long run latihan atau target yang harus dikejar</span></div>";
     html+="<div class='ex'><b>RPE Garmin rata-rata · "+(avgRpe==null?"Belum cukup data":avgRpe.toFixed(1)+"/10")+"</b><span>"+rpeRecent.length+" dari "+recent.length+" sesi memiliki Self Evaluation yang terbaca</span></div>";
     html+="<div class='ex'><b>Respons nyeri · "+(avgPain==null?"Belum ada feedback":avgPain.toFixed(1)+"/10 rata-rata nilai tertinggi saat/setelah lari")+"</b><span>"+painRecent.length+" dari "+recent.length+" sesi memiliki catatan nyeri; nilai kosong tidak dianggap nol</span></div>";
+    html+="<div class='ex'><b>Tren RPE · 28 hari</b><span>"+(avgRpe==null?"Belum ada sampel RPE":avgRpe.toFixed(1)+"/10 dari "+rpeRecent.length+" sesi")+" · pembanding "+(avgPriorRpe==null?"belum cukup data":avgPriorRpe.toFixed(1)+"/10 dari "+priorRpe.length+" sesi")+"</span></div>";
+    html+="<div class='ex'><b>Tren Feeling Garmin · 28 hari</b><span>"+(feelingRecent.total?feelingRecent.weak+" lemah · "+feelingRecent.normal+" normal · "+feelingRecent.strong+" kuat dari "+feelingRecent.total+" evaluasi":"Belum ada sampel Feeling")+" · pembanding "+(feelingPrior.total?feelingPrior.weak+" lemah · "+feelingPrior.normal+" normal · "+feelingPrior.strong+" kuat dari "+feelingPrior.total:"belum cukup data")+"</span></div>";
+    html+="<div class='ex'><b>Tren nyeri · 28 hari</b><span>"+(avgPain==null?"Belum ada feedback":avgPain.toFixed(1)+"/10 dari "+painRecent.length+" sesi")+" · pembanding "+(avgPriorPain==null?"belum cukup data":avgPriorPain.toFixed(1)+"/10 dari "+priorPain.length+" sesi")+"; tiap sesi memakai nilai tertinggi antara nyeri saat dan setelah lari</span></div>";
     var latest=parsed[0];
     if(latest){
       html+="<div class='ex'><b>Aktivitas terakhir · "+esc(latest.activity.activityName||"Lari")+" · "+latest.km.toFixed(2)+" km</b><span>"+esc(day(latest.activity))+" · RPE "+(latest.rpe==null?"belum tersedia":latest.rpe+"/10")+" · Feeling "+esc(latest.feeling||"belum tersedia")+" · Nyeri "+(latest.pain==null?"belum diisi":latest.pain+"/10")+"</span></div>";
     }
-    html+="<div class='src'>Interpretasi tren harus mempertimbangkan intensitas, kondisi kaki, tidur, cuaca, dan tujuan fase latihan. Angka ini bukan skor Training Load Garmin atau prediksi cedera.</div></section>";
+    html+="<div class='src'>Perbandingan respons memakai 28 hari terakhir versus 28 hari sebelumnya. Feeling ditampilkan sebagai jumlah kategori, bukan skor angka. Sampel yang kosong dikecualikan; interpretasi tetap mempertimbangkan intensitas, kondisi kaki, tidur, cuaca, dan fase latihan. Ini bukan skor Training Load Garmin atau prediksi cedera.</div></section>";
     return html;
   }
   global.CoachDashboard={render:render};
