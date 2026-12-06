@@ -62,7 +62,7 @@
     var pain=ck.pain==null||ck.pain===""?null:Number(ck.pain),fatigue=ck.fatigue==null||ck.fatigue===""?null:Number(ck.fatigue),rpe=ck.rpe==null||ck.rpe===""?null:Number(ck.rpe),sleep=ck.sl==null||ck.sl===""?null:Number(ck.sl);
     var fb=data.feedback||{},latestId=session.activity?String(session.activity.activityId||session.activity.activityIdPk||session.activity.id||""):"",latestFeedback=latestId?fb[latestId]||null:null;
     if(rpe==null&&session.available&&session.rpe!=null)rpe=session.rpe;
-    var latestPain=latestFeedback&&latestFeedback.painAfter!=null&&latestFeedback.painAfter!==""?Number(latestFeedback.painAfter):null;
+    var latestPain=latestFeedback&&latestFeedback.painAfter!=null&&latestFeedback.painAfter!==""?Number(latestFeedback.painAfter):null,latestPainDuring=latestFeedback&&latestFeedback.painDuring!=null&&latestFeedback.painDuring!==""?Number(latestFeedback.painDuring):null;
     var flags=[],red=false,amber=false;
     if(isFinite(pain)&&pain>=4){flags.push("Nyeri kaki/otot "+pain+"/10: jangan lanjutkan sesi lari.");red=true;}
     else if(isFinite(pain)&&pain>=2){flags.push("Nyeri "+pain+"/10: perlu modifikasi dan pantau respons 24 jam.");amber=true;}
@@ -78,6 +78,8 @@
     if(l.baselineWeekly>0&&l.km7/l.baselineWeekly>=1.5){flags.push("Volume 7 hari ≥1,5× rata-rata 3 minggu sebelumnya.");amber=true;}
     else if(l.baselineWeekly>0&&l.km7/l.baselineWeekly>=1.3){flags.push("Volume 7 hari meningkat ≥30% dari rata-rata 3 minggu sebelumnya.");amber=true;}
     if(l.kmPrev28>0&&l.km28/l.kmPrev28>=1.25){flags.push("Volume 28 hari meningkat ≥25% dibanding 28 hari sebelumnya; cek konteks dan pemulihan.");amber=true;}
+    if(latestPainDuring!=null&&latestPainDuring>=4){flags.push("Feedback sesi terakhir mencatat nyeri saat lari ≥4/10.");red=true;}
+    else if(latestPainDuring!=null&&latestPainDuring>=2){flags.push("Feedback sesi terakhir mencatat nyeri saat lari ≥2/10.");amber=true;}
     if(latestPain!=null&&latestPain>=4){flags.push("Feedback sesi terakhir mencatat nyeri setelah lari ≥4/10.");red=true;}
     else if(latestPain!=null&&latestPain>=2){flags.push("Feedback sesi terakhir mencatat nyeri setelah lari ≥2/10.");amber=true;}
     if(rpe!=null&&isFinite(rpe)&&rpe>=8){flags.push("RPE sesi terakhir tinggi (≥8/10); pertimbangkan pemulihan sebelum kualitas berikutnya.");amber=true;}
@@ -92,7 +94,7 @@
     else if(!hasCheck){status="incomplete";title="CHECK-IN BELUM LENGKAP";advice="Isi kondisi subjektif, nyeri, kelelahan, dan tidur sebelum memakai rekomendasi. Data Garmin saja tidak cukup untuk menyatakan siap.";}
     else if(syncStale){status="incomplete";title="DATA GARMIN PERLU DISINKRONKAN";advice="Check-in subjektif tersedia, tetapi sinkronisasi Garmin terakhir lebih dari 36 jam lalu atau belum tercatat. Sinkronkan ulang sebelum memakai rekomendasi penuh; sementara jangan menaikkan intensitas.";}
     else{status="proceed";title="PROCEED · ikuti rencana dengan kontrol";advice="Tidak ada pemicu modifikasi pada data yang tersedia. Tetap jalankan sesi sesuai rencana dan batas RPE; hentikan atau ubah bila nyeri muncul atau usaha terasa tidak wajar.";}
-    return {status:status,title:title,advice:advice,flags:flags,recovery:r,load:l,session:session,sessionRpe:rpe,latestPain:latestPain,hasCheck:!!hasCheck,syncStale:syncStale,syncAgeHours:syncAgeHours};
+    return {status:status,title:title,advice:advice,flags:flags,recovery:r,load:l,session:session,sessionRpe:rpe,latestPain:latestPain,latestPainDuring:latestPainDuring,hasCheck:!!hasCheck,syncStale:syncStale,syncAgeHours:syncAgeHours};
   }
   function render(data){
     var x=analyze(data),r=x.recovery,l=x.load;
