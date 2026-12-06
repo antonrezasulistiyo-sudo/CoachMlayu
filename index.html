@@ -180,6 +180,8 @@ function saveWorkoutFeedback(id,field,value){
  if(v!==null){if(!isFinite(v))return;v=Math.max(0,Math.min(10,v));}
  S.garminFeedback[id][field]=v;
  S.garminFeedback[id].activityId=String(id);
+ var activity=(S.garminSnapshot&&S.garminSnapshot.activities||[]).find(function(a){return String(a.activityId||a.activityIdPk||a.id||"")===String(id);});
+ if(activity)S.garminFeedback[id].activityDate=String(activity.startTimeLocal||activity.startTimeGMT||"").slice(0,10);
  S.garminFeedback[id].updatedAt=new Date().toISOString();
  save();
  if($("v-plan")&&!$("v-plan").classList.contains("hide"))viewPlan();
