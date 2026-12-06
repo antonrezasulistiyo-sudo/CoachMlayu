@@ -6,7 +6,7 @@
     var all=Array.isArray(activities)?activities:[];
     var runs=all.filter(function(a){
       var t=a&&a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();
-      return !k||k.indexOf("run")>=0||k.indexOf("trail")>=0||k.indexOf("treadmill")>=0;
+      return k.indexOf("run")>=0||k.indexOf("trail")>=0||k.indexOf("treadmill")>=0;
     }).slice().sort(function(a,b){
       return String(b.startTimeLocal||b.startTimeGMT||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||""));
     }).slice(0,8);
@@ -26,8 +26,8 @@
       h+="<div class='ex'><b>RPE Garmin: "+rpe+"</b><span>Feeling Garmin: "+feeling+"</span></div>";
       if(!g.available)h+="<p class='mu'>Data Self Evaluation belum terbaca dari sinkronisasi Garmin.</p>";
       else if(!g.evaluated)h+="<p class='mu'>Belum ada Self Evaluation untuk aktivitas ini. Atur Self Evaluation pada jam ke Always agar dapat dicatat.</p>";
-      h+="<div class='lgrow'><label>Nyeri saat lari 0–10<input type='number' min='0' max='10' step='1' data-activity-id='"+esc(id)+"' data-feedback-field='painDuring' value='"+esc(v.painDuring==null?"":v.painDuring)+"' onchange='saveWorkoutFeedback(this.dataset.activityId,this.dataset.feedbackField,this.value)'></label>";
-      h+="<label>Nyeri setelah lari 0–10<input type='number' min='0' max='10' step='1' data-activity-id='"+esc(id)+"' data-feedback-field='painAfter' value='"+esc(v.painAfter==null?"":v.painAfter)+"' onchange='saveWorkoutFeedback(this.dataset.activityId,this.dataset.feedbackField,this.value)'></label></div></article>";
+      h+="<div class='lgrow'><label>Nyeri saat lari 0–10<input type='number' min='0' max='10' step='1' data-activity-id='"+esc(id)+"' data-feedback-field='painDuring' placeholder='Belum diisi' value='"+esc(v.painDuring==null?"":v.painDuring)+"' onchange='saveWorkoutFeedback(this.dataset.activityId,this.dataset.feedbackField,this.value)'></label>";
+      h+="<label>Nyeri setelah lari 0–10<input type='number' min='0' max='10' step='1' data-activity-id='"+esc(id)+"' data-feedback-field='painAfter' placeholder='Belum diisi' value='"+esc(v.painAfter==null?"":v.painAfter)+"' onchange='saveWorkoutFeedback(this.dataset.activityId,this.dataset.feedbackField,this.value)'></label></div></article>";
     });
     return h;
   }
