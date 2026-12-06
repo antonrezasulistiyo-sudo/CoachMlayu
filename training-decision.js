@@ -61,7 +61,7 @@
     data=data||{};var ck=data.checkin||{},r=recoveryMetrics(data.recoverySources),l=activityMetrics(data.activities||[]),session=latestRunEvaluation(data.activities||[]);
     var pain=ck.pain==null||ck.pain===""?null:Number(ck.pain),fatigue=ck.fatigue==null||ck.fatigue===""?null:Number(ck.fatigue),rpe=ck.rpe==null||ck.rpe===""?null:Number(ck.rpe),sleep=ck.sl==null||ck.sl===""?null:Number(ck.sl);
     var fb=data.feedback||{},latestId=session.activity?String(session.activity.activityId||session.activity.activityIdPk||session.activity.id||""):"",latestFeedback=latestId?fb[latestId]||null:null;
-    if(rpe==null&&session.available&&session.rpe!=null)rpe=session.rpe;
+    if(session.available&&session.rpe!=null)rpe=session.rpe; // Garmin Self Evaluation is authoritative; manual value is fallback only.
     var latestPain=latestFeedback&&latestFeedback.painAfter!=null&&latestFeedback.painAfter!==""?Number(latestFeedback.painAfter):null,latestPainDuring=latestFeedback&&latestFeedback.painDuring!=null&&latestFeedback.painDuring!==""?Number(latestFeedback.painDuring):null;
     var flags=[],red=false,amber=false;
     if(isFinite(pain)&&pain>=4){flags.push("Nyeri kaki/otot "+pain+"/10: jangan lanjutkan sesi lari.");red=true;}
