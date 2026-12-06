@@ -338,7 +338,7 @@ function viewPlan(){
  var A=advice(i,pl),s=A.s,td=(new Date().getDay()+6)%7;
  var gm=garminWeekCount(i,W);
  h+="<div class='card'><h3>Rekap minggu ini</h3><div class='mu'>Selesai "+s.dn+" dari "+s.n+" sesi lari · "+s.ac.toFixed(1)+" dari "+s.pl.toFixed(1)+" km</div>"+(gm?"<div class='src'>Tercocokkan otomatis dari Garmin: "+gm+" sesi. Jarak aktual mengisi rekap; RPE dan feeling dibaca dari Garmin bila tersedia, sedangkan nyeri tetap perlu check-in.</div>":"")+"</div>"+A.out.map(function(x){return "<div class='warn "+x[0]+"'>"+x[1]+"</div>"}).join("");
-  if(window.CoachDecision && S.garminSnapshot){var decisionCheckin=Object.assign({},cv(),{rd:S.rd});if((decisionCheckin.pain==null||decisionCheckin.pain==="")&&painRef)decisionCheckin.pain=painRef.value;h+=window.CoachDecision.render({activities:S.garminSnapshot.activities||[],recoverySources:S.garminSnapshot.recoverySources,checkin:decisionCheckin,feedback:S.garminFeedback||{},nextSession:nextPlannedSession(W,i,td),syncedAt:S.garminSnapshot.syncedAt});} W.d.forEach(function(d,j){h+=dc(i,j,d,td)});
+  if(window.CoachDecision && S.garminSnapshot){var decisionCheckin=Object.assign({},cv(),{rd:S.rd});if(decisionCheckin.painSource!=="manual"&&painRef)decisionCheckin.pain=painRef.value;h+=window.CoachDecision.render({activities:S.garminSnapshot.activities||[],recoverySources:S.garminSnapshot.recoverySources,checkin:decisionCheckin,feedback:S.garminFeedback||{},nextSession:nextPlannedSession(W,i,td),syncedAt:S.garminSnapshot.syncedAt});} W.d.forEach(function(d,j){h+=dc(i,j,d,td)});
   h+="<section id=\"workout-feedback-panel\" class=\"card\" style=\"margin-top:18px;border:1px solid var(--line)\">"; if(window.WorkoutFeedback && typeof window.WorkoutFeedback.render==="function"){h+=window.WorkoutFeedback.render(S.garminSnapshot?S.garminSnapshot.activities||[]:[],S.garminFeedback||{});}else{h+="<h2>Workout Feedback</h2><div class=\"warn\">Komponen Workout Feedback belum termuat. Coba buka ulang aplikasi; jika tetap muncul, periksa deployment.</div>";}
   h+="</section>";
  h+="<h2>Rambu anti-overtraining</h2><div class='card mu'>Kenaikan volume maksimal ±10% per minggu. Satu sesi keras per minggu, sisanya easy (bisa ngobrol). Setiap 4 minggu ada pekan pemulihan. Taper menurunkan volume tetapi menjaga sedikit intensitas. Pace dan watt hanya panduan, utamakan RPE dan kondisi tubuh. HR easy dan long run dijaga di bawah 152 (zona 3). Dari data Garmin, long run kamu sebelumnya sering berada di HR 155–161.</div>";
@@ -361,8 +361,8 @@ function latestWorkoutPainReference(){
  }
  return null;
 }
-function programPainValue(){var c=cv();if(c.pain!==null&&c.pain!==undefined&&c.pain!=="")return Number(c.pain);var ref=latestWorkoutPainReference();return ref?ref.value:"";}
-function ck(f,v){if(!S.ck||S.ck.d!==TD())S.ck={d:TD()};S.ck[f]=v;save();viewPlan()}
+function programPainValue(){var c=cv();if(c.painSource==="manual"&&c.pain!==null&&c.pain!==undefined&&c.pain!=="")return Number(c.pain);var ref=latestWorkoutPainReference();if(ref)return ref.value;return c.pain==null?"":Number(c.pain);}
+function ck(f,v){if(!S.ck||S.ck.d!==TD())S.ck={d:TD()};S.ck[f]=v;if(f==="pain")S.ck.painSource="manual";save();viewPlan()}
 function ready(){var c=cv(),f=[],B=G.base;if(+c.sl&&+c.sl<6)f.push("tidur di bawah 6 jam");if(+c.rhr&&+c.rhr>=B.rhr+5)f.push("HR istirahat "+Math.round(c.rhr-B.rhr)+" bpm di atas baseline");if(+c.hrv&&+c.hrv<=B.hrv-10)f.push("HRV turun 10 ms atau lebih dari baseline");if(S.rd==="t")f.push("kamu merasa lelah atau nyeri");if(+c.pain>=4)f.push("nyeri kaki ≥4/10");if(+c.fatigue>=8)f.push("kelelahan ≥8/10");return f}
 
 function ex(e){return "<div class='ex'><b>"+e[0]+" · "+e[1]+"</b><span>"+e[2]+"</span></div>"}
