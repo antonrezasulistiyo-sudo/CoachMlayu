@@ -162,7 +162,7 @@ async function syncGarmin(){
     });
   }else html+="<div class='warn'>"+esc(recoveryError||"Data recovery Garmin belum tersedia.")+"</div>";
   S.garminSnapshot={syncedAt:new Date().toISOString(),activities:runs,recoverySources:recovery&&recovery.sources?recovery.sources:null};save();
-  html+=window.renderRecoveryIntelligence?window.renderRecoveryIntelligence(recovery,runs,S.rd):"";
+  html+=window.renderRecoveryIntelligence?window.renderRecoveryIntelligence(recovery,runs,S.rd,S.garminFeedback||{}):"";
   html+=window.CoachDecision?window.CoachDecision.render({activities:runs,recoverySources:S.garminSnapshot.recoverySources,checkin:cv(),feedback:S.garminFeedback||{}}):"";
   html+=window.WorkoutFeedback?window.WorkoutFeedback.render(runs,S.garminFeedback||{}):"";
   html+="<div class='src'>Skor kualitas tidur, readiness, dan training load fisiologis tidak dihitung tanpa definisi dan validasi yang memadai.</div>";
