@@ -24,7 +24,7 @@
   function mean(a){return a.length?a.reduce(function(x,y){return x+y;},0)/a.length:null;}
   function median(a){if(!a.length)return null;var b=a.slice().sort(function(x,y){return x-y;});var m=Math.floor(b.length/2);return b.length%2?b[m]:(b[m-1]+b[m])/2;}
   function fmt(n,d){return n==null?"—":Number(n).toFixed(d==null?1:d);}
-  function render(payload,activities,selfState){
+  function render(payload,activities,selfState,feedback){
     if(!payload||!payload.sources)return "";
     var src=payload.sources;
     var hrv=listOf(src.hrv,["hrvSummaries"]).map(function(x){return {date:dayOf(x),v:num(x,["lastNightAvg","lastNightAverage"])};}).filter(function(x){return x.date&&x.v!=null;}).sort(function(a,b){return a.date.localeCompare(b.date);});
@@ -71,6 +71,29 @@
       metrics.push(["Volume lari 7 hari",fmt(runKm,1)+" km","Rata-rata 3 minggu sebelumnya: "+fmt(baseline,1)+" km/minggu"]);
       if(ratio>=1.5)flags.push({level:"warn",text:"Volume 7 hari sekitar "+ratio.toFixed(2)+"× rata-rata mingguan 3 minggu sebelumnya. Tinjau konteks dan respons tubuh."});
     }else metrics.push(["Volume lari","Belum cukup data","Perlu aktivitas lari pada minggu ini dan periode pembanding."]);
+    // Match subjective feedback and Garmin Self Evaluation to the newest run by activity ID.
+    var runs=(activities||[]).filter(function(a){var t=a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();return k.indexOf("run")>=0||k.indexOf("trail")>=0||k.indexOf("treadmill")>=0;}).slice().sort(function(a,b){return String(b.startTimeLocal||b.startTimeGMT||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||""));});
+    var latestRun=runs[0]||null,latestId=latestRun?String(latestRun.activityId||latestRun.activityIdPk||latestRun.id||""):"";
+    var latestFeedback=latestId&&feedback?feedback[latestId]||null:null;
+    var evaluation=latestRun&&latestRun.garminSelfEvaluation||{};
+    if(latestRun){
+      var runDate=String(latestRun.startTimeLocal||latestRun.startTimeGMT||"").replace("T"," ").slice(0,16);
+      metrics.push(["Feedback lari terakhir",((Number(latestRun.distance)||0)/1000).toFixed(2)+" km",runDate+" · aktivitas Garmin "+(latestId||"ID tidak tersedia")]);
+      metrics.push(["RPE Garmin",evaluation.rpe==null?"Belum tersedia":Number(evaluation.rpe).toFixed(0)+"/10",evaluation.evaluated?"Self Evaluation terbaca dari Garmin":"Belum ada Self Evaluation pada aktivitas ini"]);
+      metrics.push(["Feeling Garmin",evaluation.feeling||"Belum tersedia","Respons subjektif dari Self Evaluation Garmin"]);
+      var painDuring=latestFeedback&&latestFeedback.painDuring!==null&&latestFeedback.painDuring!==""?Number(latestFeedback.painDuring):null;
+      var painAfter=latestFeedback&&latestFeedback.painAfter!==null&&latestFeedback.painAfter!==""?Number(latestFeedback.painAfter):null;
+      metrics.push(["Nyeri saat lari",painDuring===null?"Belum diisi":painDuring+"/10","Input manual · tersimpan per ID aktivitas"]);
+      metrics.push(["Nyeri setelah lari",painAfter===null?"Belum diisi":painAfter+"/10","Input manual · tersimpan per ID aktivitas"]);
+      if(painDuring!==null&&painDuring>=4)flags.push({level:"bad",text:"Nyeri saat lari pada aktivitas terakhir "+painDuring+"/10. Jangan lanjutkan sesi lari bila nyeri berat atau mengubah pola langkah."});
+      else if(painDuring!==null&&painDuring>=2)flags.push({level:"warn",text:"Nyeri saat lari pada aktivitas terakhir "+painDuring+"/10. Pantau apakah gejala bertahan atau memburuk dalam 24 jam."});
+      if(painAfter!==null&&painAfter>=4)flags.push({level:"bad",text:"Nyeri setelah lari pada aktivitas terakhir "+painAfter+"/10. Prioritaskan pemulihan dan evaluasi gejala."});
+      else if(painAfter!==null&&painAfter>=2)flags.push({level:"warn",text:"Nyeri setelah lari pada aktivitas terakhir "+painAfter+"/10. Pantau respons sebelum sesi berikutnya."});
+      if(evaluation.rpe!=null&&Number(evaluation.rpe)>=8)flags.push({level:"warn",text:"RPE Garmin pada lari terakhir tinggi ("+Number(evaluation.rpe)+"/10). Pertimbangkan recovery sebelum sesi kualitas."});
+      if(evaluation.feeling&&/^(sangat lemah|lemah)$/i.test(evaluation.feeling))flags.push({level:"warn",text:"Feeling Garmin pada lari terakhir: "+evaluation.feeling+". Tinjau rasa lelah sebelum sesi berikutnya."});
+    }else{
+      metrics.push(["Feedback lari terakhir","Belum tersedia","Sinkronkan aktivitas Garmin untuk membaca respons sesi"]);
+    }
     var latest=bb.length?bb[bb.length-1]:null;
     if(latest)metrics.push(["Body Battery terbaru", "Terisi +"+(latest.charged==null?"—":latest.charged)+" · terpakai −"+(latest.drained==null?"—":latest.drained),latest.date+" · indikator Garmin, bukan diagnosis."]);
     else metrics.push(["Body Battery","Belum tersedia","Tidak digunakan untuk membuat skor kesiapan."]);
@@ -90,7 +113,7 @@
     var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});};
     var html="<h3 style='margin-top:18px'>Recovery Intelligence · tren pribadi</h3>";
     html+="<div class='warn "+level+"'><b>"+title+"</b><br>"+advice+"</div>";
-    html+="<div class='mu'>Perbandingan memakai 7 hari terakhir vs periode pribadi sebelumnya bila sampel memadai. Ini heuristik pemantauan, bukan diagnosis atau skor resmi Garmin.</div>";
+    html+="<div class='mu'>Menggabungkan tren Garmin, Self Evaluation, dan nyeri manual pada aktivitas lari terbaru. Perbandingan tren memakai data pribadi bila sampel memadai; ini heuristik pemantauan, bukan diagnosis atau skor resmi Garmin.</div>";
     metrics.forEach(function(m){html+="<div class='ex'><b>"+esc(m[0])+" · "+esc(m[1])+"</b><span>"+esc(m[2])+"</span></div>";});
     if(flags.length){html+="<div class='ex'><b>Sinyal yang perlu diperhatikan</b>";flags.forEach(function(f){html+="<span>• "+esc(f.text)+"</span>";});html+="</div>";}
     html+="<div class='src'>Aturan konservatif: dua atau lebih sinyal kuat mendorong recovery; satu sinyal mendorong pengurangan beban. Data kosong tidak dianggap sehat. Keputusan akhir tetap mempertimbangkan rasa lelah, nyeri, cuaca, dan kualitas sesi.</div>";
