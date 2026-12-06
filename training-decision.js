@@ -52,11 +52,16 @@
     var pace7=k7>0&&duration7>0?duration7/k7:null;
     return {runs:runs,sessions7:recent.length,km7:k7,kmPrior21:kPrior,baselineWeekly:kPrior/3,km28:k28,kmPrev28:kPrev28,longest7:longest,longest28:longest28,durationSec7:duration7,avgHr7:hrSeconds>0?hrWeighted/hrSeconds:null,paceSecKm7:pace7};
   }
+  function latestRunEvaluation(activities){
+    var runs=activityMetrics(activities).runs.slice().sort(function(a,b){return String(b.startTimeLocal||b.startTimeGMT||b.startTime||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||a.startTime||""));});
+    var latest=runs[0]||null,g=latest&&latest.garminSelfEvaluation||{};
+    return {activity:latest,rpe:g.rpe==null?null:Number(g.rpe),feeling:g.feeling||null,available:!!(g.available&&g.evaluated)};
+  }
   function analyze(data){
-    data=data||{};var ck=data.checkin||{},r=recoveryMetrics(data.recoverySources),l=activityMetrics(data.activities||[]);
-    var pain=Number(ck.pain),fatigue=Number(ck.fatigue),rpe=Number(ck.rpe),sleep=Number(ck.sl);
+    data=data||{};var ck=data.checkin||{},r=recoveryMetrics(data.recoverySources),l=activityMetrics(data.activities||[]),session=latestRunEvaluation(data.activities||[]);
+    var pain=ck.pain==null||ck.pain===""?null:Number(ck.pain),fatigue=ck.fatigue==null||ck.fatigue===""?null:Number(ck.fatigue),rpe=ck.rpe==null||ck.rpe===""?null:Number(ck.rpe),sleep=ck.sl==null||ck.sl===""?null:Number(ck.sl);
     var fb=data.feedback||{},latestFeedback=Object.keys(fb).map(function(k){return fb[k];}).filter(function(v){return v&&v.updatedAt;}).sort(function(x,y){return String(y.updatedAt).localeCompare(String(x.updatedAt));})[0]||null;
-    if((!isFinite(rpe)||!ck.rpe)&&latestFeedback&&latestFeedback.rpe!=null)rpe=Number(latestFeedback.rpe);
+    if(rpe==null&&session.available&&session.rpe!=null)rpe=session.rpe;
     var latestPain=latestFeedback&&latestFeedback.painAfter!=null?Number(latestFeedback.painAfter):null;
     var flags=[],red=false,amber=false;
     if(isFinite(pain)&&pain>=4){flags.push("Nyeri kaki/otot "+pain+"/10: jangan lanjutkan sesi lari.");red=true;}
@@ -75,7 +80,8 @@
     if(l.kmPrev28>0&&l.km28/l.kmPrev28>=1.25){flags.push("Volume 28 hari meningkat ≥25% dibanding 28 hari sebelumnya; cek konteks dan pemulihan.");amber=true;}
     if(latestPain!=null&&latestPain>=4){flags.push("Feedback sesi terakhir mencatat nyeri setelah lari ≥4/10.");red=true;}
     else if(latestPain!=null&&latestPain>=2){flags.push("Feedback sesi terakhir mencatat nyeri setelah lari ≥2/10.");amber=true;}
-    if(isFinite(rpe)&&rpe>=8){flags.push("RPE sesi terakhir tinggi (≥8/10); pertimbangkan pemulihan sebelum kualitas berikutnya.");amber=true;}
+    if(rpe!=null&&isFinite(rpe)&&rpe>=8){flags.push("RPE sesi terakhir tinggi (≥8/10); pertimbangkan pemulihan sebelum kualitas berikutnya.");amber=true;}
+    if(session.available&&session.feeling&&/^(sangat lemah|lemah)$/i.test(session.feeling)){flags.push("Feeling Garmin pada lari terakhir tercatat \""+session.feeling+"\"; turunkan tuntutan bila rasa lemah masih terasa.");amber=true;}
     var hasCheck=!!(ck.rd&&ck.pain!==undefined&&ck.pain!==""&&ck.fatigue!==undefined&&ck.fatigue!==""&&Number(ck.sl)>0);
     var syncTime=data.syncedAt?new Date(data.syncedAt).getTime():NaN;
     var syncAgeHours=isFinite(syncTime)?Math.max(0,(Date.now()-syncTime)/3600000):Infinity;
@@ -86,7 +92,7 @@
     else if(!hasCheck){status="incomplete";title="CHECK-IN BELUM LENGKAP";advice="Isi kondisi subjektif, nyeri, kelelahan, dan tidur sebelum memakai rekomendasi. Data Garmin saja tidak cukup untuk menyatakan siap.";}
     else if(syncStale){status="incomplete";title="DATA GARMIN PERLU DISINKRONKAN";advice="Check-in subjektif tersedia, tetapi sinkronisasi Garmin terakhir lebih dari 36 jam lalu atau belum tercatat. Sinkronkan ulang sebelum memakai rekomendasi penuh; sementara jangan menaikkan intensitas.";}
     else{status="proceed";title="PROCEED · ikuti rencana dengan kontrol";advice="Tidak ada pemicu modifikasi pada data yang tersedia. Tetap jalankan sesi sesuai rencana dan batas RPE; hentikan atau ubah bila nyeri muncul atau usaha terasa tidak wajar.";}
-    return {status:status,title:title,advice:advice,flags:flags,recovery:r,load:l,hasCheck:!!hasCheck,syncStale:syncStale,syncAgeHours:syncAgeHours};
+    return {status:status,title:title,advice:advice,flags:flags,recovery:r,load:l,session:session,sessionRpe:rpe,latestPain:latestPain,hasCheck:!!hasCheck,syncStale:syncStale,syncAgeHours:syncAgeHours};
   }
   function render(data){
     var x=analyze(data),r=x.recovery,l=x.load;
@@ -103,6 +109,7 @@
     if(x.flags.length)h+="<div class='ex'><b>Alasan keputusan</b>"+x.flags.map(function(f){return "<span>• "+esc(f)+"</span>";}).join("")+"</div>";
     h+="<div class='mu'>Keputusan transparan berbasis check-in dan tren pribadi. Bukan skor resmi Garmin, diagnosis, atau pengganti penilaian pelatih/tenaga kesehatan.</div>";
     h+=metric("Sinkronisasi Garmin",!isFinite(x.syncAgeHours)?"Belum tercatat":x.syncAgeHours.toFixed(0)+" jam lalu",x.syncStale?"Data terlalu lama untuk keputusan penuh":"Data diperbarui dalam 36 jam terakhir");
+    h+=metric("Self Evaluation lari terakhir",x.session&&x.session.activity?String(x.session.activity.activityName||"Lari")+" · "+String(x.session.activity.startTimeLocal||x.session.activity.startTimeGMT||"").slice(0,10):"Belum ada aktivitas",x.session&&x.session.available?"RPE Garmin "+(x.session.rpe==null?"—":x.session.rpe+"/10")+" · Feeling "+(x.session.feeling||"—"):"Self Evaluation untuk aktivitas terakhir belum tersedia; tidak memakai nilai sesi lama.");
     h+=metric("Tidur Garmin 7 hari",r.sleepSec==null?"Belum cukup data":(r.sleepSec/3600).toFixed(2)+" jam",r.sleepN+" catatan terbaru");
     h+=metric("HRV 7 hari",r.hrv==null?"Belum cukup data":r.hrv.toFixed(0)+" ms",r.hrvBase==null?"Pembanding belum cukup": "Median pribadi 21 hari "+r.hrvBase.toFixed(0)+" ms");
     h+=metric("Resting HR 7 hari",r.rhr==null?"Belum cukup data":r.rhr.toFixed(0)+" bpm",r.rhrBase==null?"Pembanding belum cukup":"Median pribadi "+r.rhrBase.toFixed(0)+" bpm");
