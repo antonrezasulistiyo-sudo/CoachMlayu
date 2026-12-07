@@ -6,7 +6,7 @@
   "use strict";
   function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
   function dayKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
-  function parseDate(s){if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(s||"")))return null;var p=s.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]);return dayKey(d)===s?d:null;}
+  function parseDate(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(s||"")))return null;var p=s.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]);return dayKey(d)===s?d:null;}
   function isRun(a){var t=a&&a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();return /run|trail|treadmill/.test(k);}
   function activityId(a){return String(a&&(a.activityId||a.activityIdPk||a.id)||"");}
   function dateOf(a){var s=String(a&&(a.startTimeLocal||a.startTimeGMT||a.startTime)||"").slice(0,10);return parseDate(s);}
@@ -23,22 +23,33 @@
     weeks.sort(function(a,b){return b.start-a.start;});
     var stable=0,review=[];
     for(var j=0;j<weeks.length;j++){
-      var w=weeks[j],prior=weeks[j+1],painComplete=true,painMax=0,rpes=[],weak=false;
+      var w=weeks[j],prior=weeks[j+1],painComplete=true,painMax=0,painMissing=0,rpes=[],weak=false;
       w.runs.forEach(function(a){
         var f=feedback[activityId(a)]||{},pd=num(f.painDuring),pa=num(f.painAfter),g=a.garminSelfEvaluation||{};
-        if(pd===null||pa===null)painComplete=false;
+        if(pd===null||pa===null){painComplete=false;painMissing++;}
         else painMax=Math.max(painMax,pd,pa);
         if(g.available&&g.evaluated&&g.rpe!=null)rpes.push(Number(g.rpe));
         if(g.available&&g.evaluated&&/^(sangat lemah|lemah)$/i.test(String(g.feeling||"")))weak=true;
       });
       var rpeMean=rpes.length?rpes.reduce(function(s,x){return s+x;},0)/rpes.length:null;
-      var volumeStable=!!(prior&&prior.km>0&&w.km<=prior.km*1.10);
-      var ok=w.runs.length>=3&&painComplete&&painMax<=1&&rpes.length>=2&&rpeMean<=5&&!weak&&volumeStable;
-      review.push({week:dayKey(w.start),runs:w.runs.length,km:w.km,ok:ok});
+      var enoughRuns=w.runs.length>=3,enoughRpe=rpes.length>=2;
+      var painOk=painComplete&&painMax<=1,rpeOk=enoughRpe&&rpeMean<=5,feelingOk=!weak;
+      var volumeComparable=!!(prior&&prior.km>0),volumeStable=volumeComparable&&w.km<=prior.km*1.10;
+      var blockers=[];
+      if(!enoughRuns)blockers.push("butuh minimal 3 lari (tercatat "+w.runs.length+")");
+      if(!painComplete)blockers.push("catatan nyeri belum lengkap pada "+painMissing+" dari "+w.runs.length+" lari");
+      else if(painMax>1)blockers.push("nyeri tertinggi "+painMax+"/10, batas progresi 1/10");
+      if(!enoughRpe)blockers.push("Self Evaluation terbaca pada "+rpes.length+" lari; butuh minimal 2");
+      else if(rpeMean>5)blockers.push("RPE rata-rata "+rpeMean.toFixed(1)+"/10, batas 5/10");
+      if(weak)blockers.push("ada Feeling Garmin lemah/sangat lemah");
+      if(!volumeComparable)blockers.push("volume minggu pembanding belum tersedia");
+      else if(!volumeStable)blockers.push("volume naik lebih dari 10% dibanding minggu sebelumnya");
+      var ok=enoughRuns&&painOk&&rpeOk&&feelingOk&&volumeStable;
+      review.push({week:dayKey(w.start),runs:w.runs.length,km:w.km,ok:ok,painMissing:painMissing,painMax:painMax,rpeCount:rpes.length,rpeMean:rpeMean,weak:weak,priorKm:prior?prior.km:null,volumeStable:volumeStable,blockers:blockers});
       if(j===0&&!ok)break;
       if(ok)stable++;else break;
     }
-    return {stableWeeks:stable,review:review};
+    return {stableWeeks:stable,review:review,latest:review[0]||null};
   }
   function render(data){
     data=data||{};
