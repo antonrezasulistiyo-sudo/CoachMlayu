@@ -38,7 +38,7 @@
     if(weak>=2)add("caution","feeling","Feeling lemah muncul pada "+weak+" dari "+lastEval.length+" evaluasi terakhir.");
     if(ratio!=null&&ratio>=1.5)add("caution","volume","Volume 7 hari sekitar "+ratio.toFixed(2)+"× rata-rata tiga minggu sebelumnya.");
     else if(ratio!=null&&ratio>=1.3)add("caution","volume","Volume 7 hari meningkat sekitar "+Math.round((ratio-1)*100)+"% dari rata-rata tiga minggu sebelumnya.");
-    var checkComplete=!!(rd&&sleep!=null&&sleep>0&&fatigue!=null&&check.pain!==undefined);
+    var checkComplete=!!(rd&&sleep!=null&&sleep>0&&fatigue!=null&&painNow!=null);
     var next=data.nextSession||null,title,advice,action;
     if(level==="stop"){title="Tunda sesi lari";action="REST";advice="Jangan lakukan sesi lari terencana hari ini. Hindari mengganti sesi yang terlewat. Evaluasi nyeri/kelelahan dan cari pemeriksaan klinis bila nyeri berat, memburuk, bengkak, atau mengubah cara berjalan.";}
     else if(level==="caution"){title="Modifikasi sesi berikutnya";action="MODIFY";advice="Tunda interval, tempo, dan long run berat. Istirahat atau pilih easy sangat ringan hanya bila berjalan normal, nyeri tidak meningkat, dan pemanasan terasa nyaman. Hentikan bila gejala bertambah; evaluasi ulang 24 jam.";}
