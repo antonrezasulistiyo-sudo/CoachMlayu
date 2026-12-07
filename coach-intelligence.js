@@ -91,12 +91,15 @@
     if(r.sleep!=null&&r.sleep<6)flag("modify","sleep-trend","Rata-rata tidur Garmin 7 hari di bawah 6 jam ("+r.sleep.toFixed(1)+" jam).");
     if(r.hrv!=null&&r.hrvBase!=null&&r.hrvBase>0&&(r.hrv-r.hrvBase)/r.hrvBase<=-.2)flag("modify","hrv","HRV rata-rata 7 hari turun ≥20% dari median pribadi.");
     if(r.rhr!=null&&r.rhrBase!=null&&r.rhr-r.rhrBase>=8)flag("modify","rhr","Resting HR 7 hari naik ≥8 bpm dari median pribadi.");
-    if(a.rpeRecent.length>=2&&a.rpeMean>=8)flag("modify","rpe-high","RPE rata-rata dua/tiga evaluasi terbaru tinggi ("+a.rpeMean.toFixed(1)+"/10).");
-    if(a.rpeRecent.length>=3&&a.rpePrior.length>=2&&a.rpeMean-a.rpePriorMean>=2)flag("modify","rpe-trend","RPE tiga evaluasi terbaru naik ≥2 poin dibanding blok evaluasi sebelumnya.");
+    if(latest&&latest.rpe!=null&&latest.rpe>=8)flag("modify","rpe-latest","RPE Garmin pada aktivitas terakhir tinggi ("+latest.rpe+"/10).");
+    else if(a.rpeRecent.length>=2&&a.rpeMean>=8)flag("modify","rpe-high","RPE rata-rata dua/tiga evaluasi terbaru tinggi ("+a.rpeMean.toFixed(1)+"/10).");
+    if(a.rpeRecent.length>=3&&a.rpePrior.length>=2&&a.rpePriorMean!=null&&a.rpeMean-a.rpePriorMean>=2)flag("modify","rpe-trend","RPE tiga evaluasi terbaru naik ≥2 poin dibanding blok evaluasi sebelumnya.");
     if(a.weakRecent>=2)flag("modify","feeling","Feeling lemah muncul pada "+a.weakRecent+" dari tiga evaluasi Garmin terbaru.");
     if(a.loadRatio!=null&&a.loadRatio>=1.5)flag("modify","load-high","Volume 7 hari mencapai "+a.loadRatio.toFixed(2)+"× baseline tiga minggu; tinjau konteks, bukan prediksi cedera.");
     else if(a.loadRatio!=null&&a.loadRatio>=1.3)flag("modify","load-rise","Volume 7 hari meningkat ≥30% dari baseline tiga minggu.");
     var checkComplete=!!(check.rd&&painToday!=null&&fatigue!=null&&sleepManual!=null&&sleepManual>0);
+    var syncTime=data.syncedAt?new Date(data.syncedAt).getTime():NaN;
+    var syncAge=isFinite(syncTime)?Math.max(0,(Date.now()-syncTime)/3600000):Infinity;
     var syncTime=data.syncedAt?new Date(data.syncedAt).getTime():NaN;
     var syncAge=isFinite(syncTime)?Math.max(0,(Date.now()-syncTime)/3600000):Infinity;
     var next=data.nextSession||null,action,title,advice;
@@ -104,9 +107,9 @@
     else if(modify){action="MODIFY";title="Turunkan tuntutan sesi";advice="Tunda interval, tempo, dan long run berat. Pilih istirahat; easy sangat ringan hanya bila berjalan normal, nyeri tidak meningkat, dan pemanasan nyaman. Hentikan bila gejala bertambah; evaluasi ulang 24 jam.";}
     else if(!checkComplete){action="CHECK-IN";title="Lengkapi check-in";advice="Data belum cukup untuk menyatakan siap. Lengkapi tidur, kondisi subjektif, kelelahan, dan nyeri sebelum sesi berikutnya.";}
     else if(!isFinite(syncAge)||syncAge>36){action="SYNC";title="Sinkronkan Garmin";advice="Check-in tersedia, tetapi data Garmin belum tersinkron dalam 36 jam terakhir. Sinkronkan sebelum memakai rekomendasi penuh; jangan menaikkan intensitas sementara.";}
-    else{action="PROCEED";title="Ikuti rencana dengan kontrol";advice="Tidak ada pemicu modifikasi pada data yang tersedia. Ikuti sesi sesuai rencana, tanpa menambah jarak/intensitas, dan ubah keputusan bila nyeri atau usaha terasa tidak wajar.";}
+    else if(!isFinite(syncAge)||syncAge>36){action="SYNC";title="Sinkronkan Garmin";advice="Data Garmin belum tersinkron dalam 36 jam terakhir. Sinkronkan sebelum memakai rekomendasi penuh; jangan menaikkan intensitas sementara.";}\n    else{action="PROCEED";title="Ikuti rencana dengan kontrol";advice="Tidak ada pemicu modifikasi pada data yang tersedia. Ikuti sesi sesuai rencana, tanpa menambah jarak/intensitas, dan ubah keputusan bila nyeri atau usaha terasa tidak wajar.";}
     return {action:action,title:title,advice:advice,flags:flags,checkComplete:checkComplete,syncAgeHours:syncAge,next:next,
-      load:a,recovery:r,painToday:painToday,fatigue:fatigue,sleepManual:sleepManual,latest:latest};
+      load:a,recovery:r,painToday:painToday,fatigue:fatigue,sleepManual:sleepManual,latest:latest,syncAgeHours:syncAge};
   }
   function render(data){
     var x=analyze(data),a=x.load,r=x.recovery,color=x.action==="REST"?"bad":x.action==="PROCEED"?"ok":"";
@@ -123,7 +126,7 @@
     h+="<div class='ex'><b>Respons usaha</b><span>RPE tiga evaluasi terbaru: "+(a.rpeMean==null?"belum cukup data":a.rpeMean.toFixed(1)+"/10")+" · pembanding: "+(a.rpePriorMean==null?"belum cukup data":a.rpePriorMean.toFixed(1)+"/10")+"</span><span>Feeling lemah: "+a.weakRecent+" dari tiga evaluasi terbaru · sampel evaluasi total "+a.evals.length+"</span></div>";
     h+="<div class='ex'><b>Respons nyeri</b><span>"+(a.painRecent.length? a.painRecent.length+" aktivitas memiliki catatan nyeri dalam riwayat yang terbaca":"Belum ada feedback nyeri; data kosong tidak dianggap nol")+(a.risingPain?" · tren naik ≥2 poin":"")+"</span></div>";
     h+="<div class='ex'><b>Pemulihan Garmin</b><span>Tidur 7 hari: "+(r.sleep==null?"belum cukup data":r.sleep.toFixed(1)+" jam")+" ("+r.sleepN+" catatan)</span><span>HRV 7 hari: "+(r.hrv==null?"belum cukup data":r.hrv.toFixed(0)+" ms")+" · baseline median pribadi: "+(r.hrvBase==null?"belum cukup data":r.hrvBase.toFixed(0)+" ms")+"</span><span>Resting HR 7 hari: "+(r.rhr==null?"belum cukup data":r.rhr.toFixed(0)+" bpm")+" · baseline: "+(r.rhrBase==null?"belum cukup data":r.rhrBase.toFixed(0)+" bpm")+"</span></div>";
-    h+="<div class='ex'><b>Beban lari</b><span>"+a.km7.toFixed(1)+" km dalam 7 hari · baseline tiga minggu: "+(a.baseline>0?a.baseline.toFixed(1)+" km/minggu":"belum cukup data")+(a.loadRatio!=null?" · rasio konteks "+a.loadRatio.toFixed(2)+"×":"")+"</span></div>";
+    h+="<div class='ex'><b>Beban lari</b><span>"+a.km7.toFixed(1)+" km dalam 7 hari · baseline tiga minggu: "+(a.baseline>0?a.baseline.toFixed(1)+" km/minggu":"belum cukup data")+(a.loadRatio!=null?" · rasio konteks "+a.loadRatio.toFixed(2)+"×":"")+"</span><span>Sinkronisasi Garmin: "+(isFinite(x.syncAgeHours)?x.syncAgeHours.toFixed(1)+" jam lalu":"belum tercatat")+"</span></div>";
     if(x.flags.length){h+="<div class='ex'><b>Alasan rekomendasi</b>";x.flags.forEach(function(f){h+="<span>• "+esc(f.message)+"</span>";});h+="</div>";}
     else h+="<div class='ex'><b>Alasan rekomendasi</b><span>Belum ada pemicu modifikasi dari sampel yang tersedia. Ini bukan jaminan bebas cedera atau bukti pemulihan penuh.</span></div>";
     h+="<div class='src'>Adaptive Training v2 menggabungkan RPE/Feeling Garmin, nyeri per ID aktivitas, tidur, HRV, Resting HR, check-in, dan beban aktual. Data kosong tidak dianggap nol. Ambang adalah heuristik pemantauan, bukan diagnosis, skor resmi Garmin, atau prediksi cedera. Sistem tidak mengubah jadwal atau target program secara otomatis.</div></section>";
