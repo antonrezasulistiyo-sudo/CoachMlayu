@@ -7,7 +7,7 @@
   function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
   function dayKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
   function parseDate(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(s||"")))return null;var p=s.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]);return dayKey(d)===s?d:null;}
-  function isRun(a){var t=a&&a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();return /run|trail|treadmill/.test(k);}
+  function isRun(a){var types=[a&&a.activityType,a&&a.activityTypeDTO,a&&a.activityTypeDto,a&&a.sportTypeDTO],keys=[];types.forEach(function(t){if(typeof t==="string")keys.push(t);else if(t&&typeof t==="object")keys.push(t.typeKey,t.typeName,t.sportType,t.name);});keys.push(a&&a.activityTypeKey,a&&a.sportTypeKey,a&&a.sportType);return keys.some(function(v){return /run|trail|treadmill/i.test(String(v||""));});}
   function activityId(a){return String(a&&(a.activityId||a.activityIdPk||a.id)||"");}
   function dateOf(a){var s=String(a&&(a.startTimeLocal||a.startTimeGMT||a.startTime)||"").slice(0,10);return parseDate(s);}
   function num(v){return v===null||v===undefined||v===""||!isFinite(Number(v))?null:Number(v);}
@@ -79,7 +79,7 @@
     data=data||{};
     var today=new Date();today.setHours(0,0,0,0);
     var start=parseDate(data.blockStart),daysLeft=start?Math.ceil((start-today)/86400000):null;
-    var check=data.checkin||{},activities=(data.activities||[]).filter(isRun).slice().sort(function(a,b){return String(b.startTimeLocal||b.startTimeGMT||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||""));});
+    var check=data.checkin||{},allActivities=Array.isArray(data.activities)?data.activities:[],hasSnapshot=!!data.syncedAt,activities=allActivities.filter(isRun).slice().sort(function(a,b){return String(b.startTimeLocal||b.startTimeGMT||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||""));});
     var feedback=data.feedback||{},latest=activities[0]||null,id=latest?activityId(latest):"",f=id?feedback[id]||{}:{},g=latest&&latest.garminSelfEvaluation||{};
     var pains=[num(check.pain),num(check.painDuring),num(check.painAfter),num(f.painDuring),num(f.painAfter)].filter(function(x){return x!==null;});
     var pain=pains.length?Math.max.apply(null,pains):null,fatigue=num(check.fatigue),sleep=num(check.sl),rpe=g.available&&g.evaluated?num(g.rpe):null;
@@ -135,8 +135,16 @@
     var active=start&&daysLeft<=0;
     if(!active){
       var weekNow=currentWeekLoad(activities,today);
-      h+="<div class='ex'><b>Beban aktual · minggu lengkap "+esc(load.weekStart)+"</b><span>"+load.runs+" lari · "+load.km.toFixed(1)+" km"+(load.priorWeeklyKm>0?" · pembanding 3 minggu "+load.priorWeeklyKm.toFixed(1)+" km/minggu · rasio "+load.ratio.toFixed(2)+"×":" · data pembanding belum cukup")+". "+(loadHigh?"Beban naik >10%; menu dipangkas.":"Tidak terdeteksi lonjakan >10% dari pembanding.")+"</span></div>";
-      h+="<div class='ex'><b>Realisasi minggu berjalan · "+esc(weekNow.weekStart)+"</b><span>"+weekNow.runs+" sesi Garmin · "+weekNow.km.toFixed(1)+" km"+(weekNow.minutes>0?" · "+Math.round(weekNow.minutes)+" menit":"")+". Menu yang sudah dikerjakan tidak akan dijadwalkan ulang.</span></div>";
+      if(!hasSnapshot){
+        h+="<div class='warn'>Data aktivitas Garmin belum disinkronkan pada perangkat ini. Tekan Sinkronisasi Garmin di Profil agar beban dan realisasi mingguan dihitung dari aktivitas terbaru.</div>";
+      }else if(!activities.length){
+        h+="<div class='warn'>Snapshot Garmin tersimpan, tetapi belum ada aktivitas lari yang dikenali dalam data 90 hari. Statistik beban tidak ditampilkan sebagai nol agar tidak menyesatkan. Sinkronkan ulang dan periksa jenis aktivitas Garmin.</div>";
+      }else{
+        var syncDate=new Date(data.syncedAt),syncLabel=isNaN(syncDate.getTime())?"waktu tidak tersedia":syncDate.toLocaleString("id-ID");
+        h+="<div class='src'>Sinkronisasi Garmin terakhir: "+esc(syncLabel)+" · "+activities.length+" aktivitas lari tersimpan.</div>";
+        h+="<div class='ex'><b>Beban aktual · minggu lengkap "+esc(load.weekStart)+"</b><span>"+load.runs+" lari · "+load.km.toFixed(1)+" km"+(load.priorWeeklyKm>0?" · pembanding 3 minggu "+load.priorWeeklyKm.toFixed(1)+" km/minggu · rasio "+load.ratio.toFixed(2)+"×":" · data pembanding belum cukup")+". "+(loadHigh?"Beban naik >10%; menu dipangkas.":"Tidak terdeteksi lonjakan >10% dari pembanding.")+"</span></div>";
+        h+="<div class='ex'><b>Realisasi minggu berjalan · "+esc(weekNow.weekStart)+"</b><span>"+weekNow.runs+" sesi Garmin · "+weekNow.km.toFixed(1)+" km"+(weekNow.minutes>0?" · "+Math.round(weekNow.minutes)+" menit":"")+". Menu yang sudah dikerjakan tidak akan dijadwalkan ulang.</span></div>";
+      }
       h+="<h3 style='margin-top:16px'>Kalender adaptif · 7 hari ke depan</h3>";
       var todayDay=today.getDay();
       schedule.forEach(function(x){
@@ -172,5 +180,5 @@
     h+="<div class='src'>Aturan keselamatan: nyeri ≥4/10 atau kelelahan ≥8/10 menunda lari; sinyal moderat memangkas durasi sekitar 25% dan meniadakan intensitas. Ini heuristik pemantauan, bukan diagnosis. Strength kaki hanya dilakukan bila gerak nyaman dan tidak memperburuk gejala.</div></section>";
     return h;
   }
-  global.EnduranceBridge={render:render,reviewStableWeeks:stableWeekReview};
+  global.EnduranceBridge={render:render,reviewStableWeeks:stableWeekReview,isRun:isRun,summarizeLoads:function(activities,today){return {completed:completedWeekLoad(activities,today),current:currentWeekLoad(activities,today)};}};
 })(window);
