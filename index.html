@@ -49,6 +49,29 @@ nav button{flex:1;border:0;background:none;color:var(--mu);font:inherit;font-siz
 nav button.on{color:var(--ac);background:var(--acb);font-weight:800}
 .hide{display:none}
 a{color:var(--ac)}
+
+/* Compact responsive interface: shared across Program, Strength, Race and Profile. */
+main{max-width:760px;padding:12px 14px 18px}
+body{font-size:15px;line-height:1.48;padding-bottom:76px}
+h1{font-size:23px;margin:2px 0 3px} h2{font-size:16px;margin:17px 0 8px} h3{font-size:14px}
+.mu{font-size:12.5px;line-height:1.45}.card{padding:13px;border-radius:14px;margin:8px 0}
+.warn{padding:10px 12px;margin:9px 0;font-size:12.5px}.ex{padding:8px 0}.ex span{font-size:12.5px;line-height:1.45}
+label{font-size:12.5px;margin:10px 0 4px}input{font-size:14px;padding:10px;border-radius:10px}
+.chips{gap:6px}.chip{font-size:12.5px;padding:8px 11px}.pri{margin-top:12px;padding:12px}
+.day{gap:8px;grid-template-columns:34px 1fr}.dn{font-size:12px}.tag{font-size:10.5px;padding:2px 8px}
+.rib{height:46px;margin-top:10px}.wk button{width:38px;height:38px;border-radius:11px}
+.lgrow{gap:6px;flex-wrap:wrap}.lgrow label{flex:1 1 calc(50% - 6px);min-width:0;font-size:11px}.lgrow input{font-size:13px;padding:8px}
+nav{gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}nav button{font-size:12px;padding:9px 0}
+.compact-panel{background:rgba(22,27,34,.72);border:1px solid var(--ln);border-radius:12px;padding:0 11px;margin:9px 0}
+.compact-panel>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;font-size:13px;font-weight:800}
+.compact-panel>summary::-webkit-details-marker{display:none}.compact-panel>summary:after{content:'+';font-size:18px;color:var(--ac);line-height:1}
+.compact-panel[open]>summary:after{content:'−'}.compact-panel[open]>summary{border-bottom:1px solid var(--ln);margin-bottom:8px}
+.compact-panel .card{margin:8px 0}#v-plan>h2:first-of-type{margin-top:14px}
+#v-set .pri{position:sticky;bottom:74px;z-index:3;box-shadow:0 4px 20px rgba(0,0,0,.25)}
+button,input,summary{touch-action:manipulation}
+@media(min-width:700px){main{padding:20px 22px 26px}#v-set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;align-items:start}#v-set>h1,#v-set>.mu,#v-set>.src,#v-set>.pri,#v-set>.compact-panel{grid-column:1/-1;width:100%}}
+@media(max-width:380px){main{padding:10px 10px 16px}.card{padding:11px}nav button{font-size:11px}}
+
 </style>
 </head>
 <body>
@@ -456,13 +479,14 @@ function viewSet(){
  h+="<label>Tanggal race</label><input type='date' id='f-race' value='"+esc(S.race)+"'>";
  h+="<label>Tanggal mulai training block (16 minggu sebelum race)</label><input type='date' id='f-block-start' value='"+esc(S.blockStart||"")+"'><div class='mu'>Untuk marathon, tanggal mulai otomatis diatur ke Senin pada minggu ke-1 (16 minggu kalender termasuk race week). Ubah manual hanya bila perlu. Jika tanggal race belum diisi, biarkan kosong—Endurance Bridge tetap aktif.</div>";
  h+="<label>Target waktu ("+(c.d<=10?"menit:detik":"jam:menit")+")</label><input id='f-goal' value='"+esc(S.goal)+"'>";
- h+="<h2>Garmin Connect</h2><div class='card'><div id='garmin-status' class='mu'>Belum diuji. Tekan tombol untuk memeriksa koneksi aman ke Garmin Personal API.</div><button class='chip' style='margin-top:12px' onclick='gf()'>Uji koneksi Garmin</button><div class='src'>API Key hanya dibaca oleh backend Vercel, tidak dikirim ke browser. Pemeriksaan ini menguji autentikasi dan akses daftar jenis aktivitas; belum menyinkronkan riwayat latihan.</div></div>";
- h+="<div class='card'><div class='rw'><h3>Riwayat aktivitas Garmin</h3><span id='garmin-sync-state' class='mu'>Belum disinkronkan</span></div><button class='chip' style='margin-top:12px' onclick='syncGarmin()'>Sinkronkan aktivitas</button><div id='garmin-activities' class='mu' style='margin-top:12px'>Tekan Sinkronkan aktivitas untuk mengambil hingga 100 aktivitas dalam 90 hari terakhir.</div><div class='src'>Data diambil langsung dari Garmin saat diminta. Sinkronisasi ini belum menyimpan data ke server atau mengubah program latihan secara otomatis.</div></div>";
- h+="<label>Prediksi Garmin untuk "+c.n+"</label><input id='f-gp' value='"+esc(S.gp)+"' placeholder='opsional'>";
+ h+="<details class='compact-panel'><summary><b>Garmin Connect</b><span class='mu'>Koneksi & sinkronisasi aktivitas</span></summary><div class='card'><div id='garmin-status' class='mu'>Belum diuji. Tekan tombol untuk memeriksa koneksi aman ke Garmin Personal API.</div><button class='chip' style='margin-top:10px' onclick='gf()'>Uji koneksi Garmin</button><div class='src'>API Key hanya dibaca oleh backend Vercel, tidak dikirim ke browser. Pemeriksaan ini menguji autentikasi dan akses daftar jenis aktivitas; belum menyinkronkan riwayat latihan.</div></div>";
+ h+="<div class='card'><div class='rw'><h3>Riwayat aktivitas Garmin</h3><span id='garmin-sync-state' class='mu'>Belum disinkronkan</span></div><button class='chip' style='margin-top:10px' onclick='syncGarmin()'>Sinkronkan aktivitas</button><div id='garmin-activities' class='mu' style='margin-top:10px'>Tekan Sinkronkan aktivitas untuk mengambil hingga 100 aktivitas dalam 90 hari terakhir.</div><div class='src'>Data diambil langsung dari Garmin saat diminta. Sinkronisasi ini belum menyimpan data ke server atau mengubah program latihan secara otomatis.</div></div></details>";
+ h+="<details class='compact-panel'><summary><b>Data latihan & kondisi</b><span class='mu'>Baseline, prediksi, dan area cedera</span></summary><label>Prediksi Garmin untuk "+c.n+"</label><input id='f-gp' value='"+esc(S.gp)+"' placeholder='opsional'>";
  h+="<label>Rata-rata km per minggu (4 minggu terakhir)</label><input type='number' id='f-km' value='"+S.km+"'>";
  h+="<label>Long run terpanjang terakhir (km)</label><input type='number' id='f-long' value='"+S.long+"'>";
  h+="<label>Critical Power lari (watt, opsional)</label><input type='number' id='f-cp' value='"+(S.cp||"")+"' placeholder='mis. 250'>";
  h+="<label>Cedera atau area bermasalah</label><div class='chips'>"+Object.keys(INJ).map(function(k){return "<button class='chip"+(S.inj.indexOf(k)>-1?" on":"")+"' onclick=\"tg('"+k+"')\">"+INJ[k].n+"</button>"}).join("")+"</div>";
+ h+="</details>";
  h+="<button class='pri' onclick='sv()'>Simpan dan buat program</button>";
  $("v-set").innerHTML=h}
 function rd(){var g=function(i){return $(i).value};var oldBlock=S.blockStart||"",entered=g("f-block-start")||"",race=g("f-race")||"";if(entered!==oldBlock)S.blockStartAuto=false;S.race=race;if(race&&(S.blockStartAuto||!entered)){var rd0=new Date(race+"T00:00:00");if(!isNaN(rd0.getTime())){rd0.setDate(rd0.getDate()-((rd0.getDay()+6)%7)-15*7);S.blockStart=rd0.getFullYear()+"-"+String(rd0.getMonth()+1).padStart(2,"0")+"-"+String(rd0.getDate()).padStart(2,"0");S.blockStartAuto=true;}}else{S.blockStart=entered;if(!race&&S.blockStartAuto){S.blockStart="";S.blockStartAuto=false;}}S.goal=g("f-goal")||cfg().g;S.gp=g("f-gp");S.km=+g("f-km")||25;S.long=+g("f-long")||10;S.cp=+g("f-cp")||0}
