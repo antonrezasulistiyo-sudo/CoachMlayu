@@ -267,18 +267,16 @@ function marathonPlan(){
   ];
   if(race){
    var raceDate=new Date(S.race+"T00:00:00"),raceIndex=(raceDate.getDay()+6)%7;
-   var raceDays=days.map(function(d,i){
-    if(i===raceIndex)return ["Sen Sel Rab Kam Jum Sab Min"[i*4]||d[0],"L","HARI RACE 42.2 km · ikuti strategi pacing dan fueling"];
-    if(i===raceIndex-1||i===raceIndex+1)return [d[0],"R","Istirahat / persiapan race"];
-    if(i===1||i===2||i===3)return [d[0],"E",i===3?"Shakeout 15–20 menit easy":"Easy 20–35 menit, sangat ringan"];
-    return [d[0],"R","Istirahat"];
+   var easyIndexes=[(raceIndex+2)%7,(raceIndex+3)%7,(raceIndex+4)%7];
+   var easyDistances=[km[0],km[1],km[2]],easyCount=0,dayNames=["Sen","Sel","Rab","Kam","Jum","Sab","Min"];
+   days=days.map(function(d,i){
+    if(i===raceIndex)return [dayNames[i],"L","HARI RACE 42.2 km · ikuti strategi pacing dan fueling"];
+    if(i===(raceIndex+6)%7||i===(raceIndex+1)%7)return [dayNames[i],"R","Istirahat / persiapan race"];
+    if(easyIndexes.indexOf(i)>-1){var dist=easyDistances[easyCount++];return [dayNames[i],"E",dist.toFixed(1)+" km shakeout/easy sangat ringan"]; }
+    return [dayNames[i],"R","Istirahat"];
    });
-   var dayNames=["Sen","Sel","Rab","Kam","Jum","Sab","Min"];
-   raceDays.forEach(function(d,i){d[0]=dayNames[i];});
-   days=raceDays;
   }
   var weekTotal=race?42.195+km[0]+km[1]+km[2]:total;
-  if(race)weekTotal+=km[3];
   out.push({w:w,ph:ph,tot:weekTotal,rec:rec,d:days});
  }
  return out;
