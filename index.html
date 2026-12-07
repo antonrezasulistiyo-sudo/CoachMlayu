@@ -112,13 +112,15 @@ function garminDailyCheckin(payload){
  var daily=latest(rows(src.dailySummary,["dailySummaries"]));
  var sl=sleep&&recentDate(sleep)?numeric(sleep,["sleepTimeSeconds","sleepDurationInSeconds"]):null;
  var hv=hrv&&recentDate(hrv)?numeric(hrv,["lastNightAvg","lastNightAverage"]):null;
- var rh=daily&&recentDate(daily)?numeric(daily,["restingHeartRate","restingHeartRateInBeatsPerMinute","restingHR","restingHeartRateValue"]):null;
+ var heart=latest(rows(src.heartRateDaily,["dailyHeartRateDTO"]));
+ var rh=heart&&recentDate(heart)?numeric(heart,["restingHeartRate","restingHeartRateInBeatsPerMinute","restingHR"]):(daily&&recentDate(daily)?numeric(daily,["restingHeartRate","restingHeartRateInBeatsPerMinute","restingHR","restingHeartRateValue"]):null);
+ var rhDate=rh===null?null:day(heart&&recentDate(heart)?heart:daily);
  return {
   fetchedAt:payload.fetchedAt||new Date().toISOString(),
   sl:sl===null?null:Math.round(sl/3600*10)/10,slDate:sl===null?null:day(sleep),
-  rhr:rh,rhrDate:rh===null?null:day(daily),
+  rhr:rh,rhrDate:rhDate,
   hrv:hv===null?null:hv,hrvDate:hv===null?null:day(hrv),
-  sources:{sleep:src.sleep&&{ok:!!src.sleep.ok,status:src.sleep.status||null},dailySummary:src.dailySummary&&{ok:!!src.dailySummary.ok,status:src.dailySummary.status||null},hrv:src.hrv&&{ok:!!src.hrv.ok,status:src.hrv.status||null}}
+  sources:{sleep:src.sleep&&{ok:!!src.sleep.ok,status:src.sleep.status||null},dailySummary:src.dailySummary&&{ok:!!src.dailySummary.ok,status:src.dailySummary.status||null},heartRateDaily:src.heartRateDaily&&{ok:!!src.heartRateDaily.ok,status:src.heartRateDaily.status||null},hrv:src.hrv&&{ok:!!src.hrv.ok,status:src.hrv.status||null}}
  };
 }
 async function syncGarmin(){
@@ -462,7 +464,7 @@ function viewPlan(){LAST_PLAN_DATE=TD();
   if(gd.rhr!==null&&gd.rhr!==undefined)autoLabels.push("HR istirahat "+gd.rhr+" bpm ("+gd.rhrDate+")");
   if(gd.hrv!==null&&gd.hrv!==undefined)autoLabels.push("HRV "+gd.hrv+" ms ("+gd.hrvDate+")");
   if(autoLabels.length)h+="<div class='mu' style='margin-top:6px'>Terisi otomatis dari Garmin: "+autoLabels.map(esc).join(" · ")+". Nilai manual yang kamu ubah tetap diprioritaskan.</div>";
-  else h+="<div class='mu' style='margin-top:6px'>Sinkronisasi Garmin terakhir "+esc(new Date(gd.fetchedAt).toLocaleString("id-ID"))+", tetapi nilai tidur/RHR/HRV terbaru belum tersedia atau tidak berhasil dibaca. Status endpoint: "+["sleep","dailySummary","hrv"].map(function(k){var x=gd.sources&&gd.sources[k];return k+": "+(x?(x.ok?"OK":"tidak tersedia"+(x.status?" (HTTP "+x.status+")":"")):"tidak ada respons");}).join(" · ")+".</div>";
+  else h+="<div class='mu' style='margin-top:6px'>Sinkronisasi Garmin terakhir "+esc(new Date(gd.fetchedAt).toLocaleString("id-ID"))+", tetapi nilai tidur/RHR/HRV terbaru belum tersedia atau tidak berhasil dibaca. Status endpoint: "+["sleep","dailySummary","heartRateDaily","hrv"].map(function(k){var x=gd.sources&&gd.sources[k];return k+": "+(x?(x.ok?"OK":"tidak tersedia"+(x.status?" (HTTP "+x.status+")":"")):"tidak ada respons");}).join(" · ")+".</div>";
  }
  var painRef=latestWorkoutPainReference();
  if(painRef)h+="<div class='mu' style='margin-top:6px'>Terisi otomatis dari feedback aktivitas lari terakhir ("+esc(painRef.date)+") berdasarkan ID aktivitas Garmin. Kedua nilai tetap terpisah; sesuaikan masing-masing kolom bila kondisi hari ini berbeda.</div>";
