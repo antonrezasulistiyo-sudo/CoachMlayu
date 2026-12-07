@@ -63,6 +63,7 @@
     if(latest&&latest.rpe!=null&&latest.rpe>=8)add("caution","rpe","RPE aktivitas terakhir tinggi ("+latest.rpe+"/10).");
     if(weak>=2)add("caution","feeling","Feeling lemah muncul pada "+weak+" dari "+lastEval.length+" evaluasi terakhir.");
     if(response.rising)add("caution","pain-trend","Nyeri pada aktivitas terbaru naik ≥2 poin dibanding aktivitas sebelumnya; kurangi tuntutan dan pantau 24 jam.");
+    if(response.latest&&response.latest.level==="caution"&&/^(sangat lemah|lemah)$/i.test(response.latest.feeling))add("caution","latest-feeling","Feeling Garmin pada aktivitas terakhir lemah; turunkan tuntutan sesi berikutnya.");
     if(ratio!=null&&ratio>=1.5)add("caution","volume","Volume 7 hari sekitar "+ratio.toFixed(2)+"× rata-rata tiga minggu sebelumnya.");
     else if(ratio!=null&&ratio>=1.3)add("caution","volume","Volume 7 hari meningkat sekitar "+Math.round((ratio-1)*100)+"% dari rata-rata tiga minggu sebelumnya.");
     var checkComplete=!!(rd&&sleep!=null&&sleep>0&&fatigue!=null&&painNow!=null);
