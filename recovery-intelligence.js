@@ -31,6 +31,7 @@
     var sleep=listOf(src.sleep,["dailySleepDTO","sleepSummaries"]).map(function(x){return {date:dayOf(x),v:num(x,["sleepTimeSeconds"])};}).filter(function(x){return x.date&&x.v!=null;}).sort(function(a,b){return a.date.localeCompare(b.date);});
     var daily=listOf(src.dailySummary,["dailySummaries"]);
     var rhr=daily.map(function(x){return {date:dayOf(x),v:num(x,["restingHeartRate","restingHeartRateInBeatsPerMinute","restingHR"])};}).filter(function(x){return x.date&&x.v!=null;}).sort(function(a,b){return a.date.localeCompare(b.date);});
+    if(!rhr.length)rhr=listOf(src.heartRateDaily,["dailyHeartRateDTO"]).map(function(x){return {date:dayOf(x),v:num(x,["restingHeartRate","restingHeartRateInBeatsPerMinute","restingHR"])};}).filter(function(x){return x.date&&x.v!=null;}).sort(function(a,b){return a.date.localeCompare(b.date);});
     var bb=listOf(src.bodyBattery,["bodyBatteryValuesArray"]).map(function(x){return {date:dayOf(x),charged:num(x,["charged"]),drained:num(x,["drained"]),start:num(x,["startLevel","start"]),end:num(x,["endLevel","end"])};}).filter(function(x){return x.date;}).sort(function(a,b){return a.date.localeCompare(b.date);});
     var cut=new Date();cut.setHours(0,0,0,0);cut.setDate(cut.getDate()-6);var cutoff=String(cut.getFullYear())+"-"+String(cut.getMonth()+1).padStart(2,"0")+"-"+String(cut.getDate()).padStart(2,"0");
     function windows(a){return {recent:a.filter(function(x){return x.date>=cutoff;}),prior:a.filter(function(x){return x.date<cutoff;})};}
