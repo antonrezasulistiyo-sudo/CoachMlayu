@@ -65,6 +65,16 @@
     var priorWeeklyKm=prior.km/3,ratio=priorWeeklyKm>0?current.km/priorWeeklyKm:null;
     return {weekStart:dayKey(start),runs:current.runs,km:current.km,minutes:current.minutes,priorRuns:prior.runs,priorKm:prior.km,priorWeeklyKm:priorWeeklyKm,ratio:ratio};
   }
+  function currentWeekLoad(activities,today){
+    var start=mondayOf(today),end=new Date(start);end.setDate(end.getDate()+7);
+    var out={weekStart:dayKey(start),runs:0,km:0,minutes:0};
+    (activities||[]).filter(isRun).forEach(function(a){
+      var d=dateOf(a);if(!d||d<start||d>=end)return;
+      out.runs++;out.km+=(Number(a.distance)||0)/1000;
+      var sec=Number(a.duration||a.elapsedDuration||0);if(isFinite(sec)&&sec>0)out.minutes+=sec/60;
+    });
+    return out;
+  }
   function render(data){
     data=data||{};
     var today=new Date();today.setHours(0,0,0,0);
@@ -124,14 +134,30 @@
     else h+="<div class='ex'><b>Tanggal mulai training block belum diisi</b><span>Menu endurance ini tetap aktif sampai tanggal mulai ditentukan di tab Profil.</span></div>";
     var active=start&&daysLeft<=0;
     if(!active){
+      var weekNow=currentWeekLoad(activities,today);
       h+="<div class='ex'><b>Beban aktual · minggu lengkap "+esc(load.weekStart)+"</b><span>"+load.runs+" lari · "+load.km.toFixed(1)+" km"+(load.priorWeeklyKm>0?" · pembanding 3 minggu "+load.priorWeeklyKm.toFixed(1)+" km/minggu · rasio "+load.ratio.toFixed(2)+"×":" · data pembanding belum cukup")+". "+(loadHigh?"Beban naik >10%; menu dipangkas.":"Tidak terdeteksi lonjakan >10% dari pembanding.")+"</span></div>";
-      h+="<h3 style='margin-top:16px'>Menu 7 hari ke depan</h3>";
+      h+="<div class='ex'><b>Realisasi minggu berjalan · "+esc(weekNow.weekStart)+"</b><span>"+weekNow.runs+" sesi Garmin · "+weekNow.km.toFixed(1)+" km"+(weekNow.minutes>0?" · "+Math.round(weekNow.minutes)+" menit":"")+". Menu yang sudah dikerjakan tidak akan dijadwalkan ulang.</span></div>";
+      h+="<h3 style='margin-top:16px'>Kalender adaptif · 7 hari ke depan</h3>";
       var todayDay=today.getDay();
       schedule.forEach(function(x){
         var offset=(x.day-todayDay+7)%7,d=new Date(today);d.setDate(d.getDate()+offset);
-        var dateLabel=String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0");
-        var detail=x.mins>0?(x.mins+" menit · "+x.desc):x.desc;
-        h+="<div class='ex'><b>"+esc(x.name)+" · "+dateLabel+" · "+esc(x.type)+"</b><span>"+esc(detail)+"</span></div>";
+        var key=dayKey(d),dateLabel=String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0");
+        var done=activities.filter(function(a){var ad=dateOf(a);return ad&&dayKey(ad)===key;});
+        var detail;
+        if(done.length){
+          var kmDone=done.reduce(function(sum,a){return sum+(Number(a.distance)||0)/1000;},0);
+          var minsDone=done.reduce(function(sum,a){return sum+((Number(a.duration||a.elapsedDuration||0)||0)/60);},0);
+          var evals=done.map(function(a){return a.garminSelfEvaluation||{};}).filter(function(g){return g.available&&g.evaluated;});
+          var rpeVals=evals.map(function(g){return num(g.rpe);}).filter(function(v){return v!==null;});
+          var feelings=evals.map(function(g){return g.feeling;}).filter(Boolean);
+          var painVals=[];
+          done.forEach(function(a){var fb=feedback[activityId(a)]||{};[num(fb.painDuring),num(fb.painAfter)].forEach(function(v){if(v!==null)painVals.push(v);});});
+          detail="Aktivitas tercatat Garmin · "+kmDone.toFixed(2)+" km"+(minsDone>0?" · "+Math.round(minsDone)+" menit":"")+(rpeVals.length?" · RPE "+(rpeVals.reduce(function(a,b){return a+b;},0)/rpeVals.length).toFixed(1)+"/10":" · RPE belum tersedia")+(feelings.length?" · Feeling "+feelings.join(", "):"")+(painVals.length?" · Nyeri tercatat "+Math.max.apply(null,painVals)+"/10":" · nyeri belum diinput")+". Sesi rencana hari ini ditandai selesai; jangan menggandakan latihan.";
+          h+="<div class='ex'><b>"+esc(x.name)+" · "+dateLabel+" · SELESAI · GARMIN</b><span>"+esc(detail)+"</span></div>";
+        }else{
+          detail=x.mins>0?(x.mins+" menit · "+x.desc):x.desc;
+          h+="<div class='ex'><b>"+esc(x.name)+" · "+dateLabel+" · "+esc(x.type)+"</b><span>"+esc(detail)+"</span></div>";
+        }
       });
       h+="<div class='ex'><b>Frekuensi menu adaptif</b><span>"+(reduceFrequency?"4 sesi lari minggu ini; satu sesi diganti istirahat karena sinyal nyeri/kelelahan/beban.":stop?"Tidak ada sesi lari sampai sinyal membaik.":"Maksimal 5 sesi easy sesuai respons dan beban aktual.")+"</span></div>";
       var audit=stable.latest;
