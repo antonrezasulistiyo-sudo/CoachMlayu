@@ -1,6 +1,5 @@
 // Vercel serverless function: validates the Garmin Personal API key without exposing it to the browser.
 const GARMIN_BASE = "https://personal.connectapi.garmin.com";
-const { requireAccess } = require("../../lib/garmin-auth");
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -11,7 +10,6 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
 
-  if (!requireAccess(req, res)) return;
   const apiKey = process.env.GARMIN_PERSONAL_API_KEY;
   if (!apiKey || !apiKey.trim()) {
     // Safe runtime diagnostics: never return the secret or its contents.
