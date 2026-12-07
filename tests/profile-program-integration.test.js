@@ -5,11 +5,11 @@ const fs=require("node:fs");
 const vm=require("node:vm");
 
 function createApp(){
- const values={},alerts=[],writes=[];
+ const values={},alerts=[],writes=[],elements={"v-set":{innerHTML:""}};
  const document={
   querySelectorAll:()=>[],
   addEventListener:()=>{},
-  getElementById:id=>values[id]||null
+  getElementById:id=>elements[id]||values[id]||null
  };
  let failWrites=false;
  const storage={
