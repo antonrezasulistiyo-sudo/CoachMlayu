@@ -63,7 +63,7 @@ a{color:var(--ac)}
 <script>
 var KEY="rp_v1";
 var LAST_PLAN_DATE="";
-var D={"5":{n:"5K",d:5,def:10,mn:8,mx:12,pk:[30,50],cap:12,tp:1,g:"25:00"},"10":{n:"10K",d:10,def:12,mn:8,mx:14,pk:[35,60],cap:16,tp:1,g:"52:00"},"21":{n:"Half Marathon",d:21.0975,def:14,mn:10,mx:18,pk:[40,75],cap:24,tp:2,g:"1:55"},"42":{n:"Marathon",d:42.195,def:18,mn:14,mx:22,pk:[50,95],cap:32,tp:3,g:"4:15"},"50":{n:"Ultra 50K",d:50,def:20,mn:16,mx:26,pk:[60,110],cap:38,tp:3,g:"6:30"}};
+var D={"5":{n:"5K",d:5,def:10,mn:8,mx:12,pk:[30,50],cap:12,tp:1,g:"25:00"},"10":{n:"10K",d:10,def:12,mn:8,mx:14,pk:[35,60],cap:16,tp:1,g:"52:00"},"21":{n:"Half Marathon",d:21.0975,def:14,mn:10,mx:18,pk:[40,75],cap:24,tp:2,g:"1:55"},"42":{n:"Marathon",d:42.195,def:16,mn:16,mx:16,pk:[48,70],cap:28,tp:3,g:"4:15"},"50":{n:"Ultra 50K",d:50,def:20,mn:16,mx:26,pk:[60,110],cap:38,tp:3,g:"6:30"}};
 var S={dist:"42",race:"",blockStart:"",goal:"4:15",gp:"",km:30,long:14,cp:0,inj:[],wk:-1,sess:"A",rd:"b"};
 try{var r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -213,8 +213,78 @@ function hr(a){var z=G.hr.z,x=a<=.8?[z[0]+6,z[2]-1]:a<.9?[z[2],z[3]-1]:[z[3],z[3
 function pw(a,b){return hr(a)+(S.cp>0?" · "+Math.round(S.cp*a)+"–"+Math.round(S.cp*b)+" W":"")}
 function PC(k){var m=mp();return {easy:p2s(m+75)+"–"+p2s(m+105),mp:p2s(m),tempo:p2s(m-15),p10:p2s(m-30),p5:p2s(m-40)}[k]}
 
-function weeksN(){var c=cfg();if(S.race){var n=S.blockStart?Math.ceil((new Date(S.race+"T00:00:00")-new Date(S.blockStart+"T00:00:00"))/6048e5):Math.ceil((new Date(S.race)-new Date())/6048e5);if(n>=6)return Math.min(c.mx,n)}return c.def}
+function weeksN(){var c=cfg();if(S.dist==="42")return 16;if(S.race){var n=S.blockStart?Math.ceil((new Date(S.race+"T00:00:00")-new Date(S.blockStart+"T00:00:00"))/6048e5):Math.ceil((new Date(S.race)-new Date())/6048e5);if(n>=6)return Math.min(c.mx,n)}return c.def}
+function marathonPlan(){
+ var base=Math.max(28,Math.min(60,Number(S.km)||38)),cap=Math.min(68,Math.max(base+8,base*1.38));
+ var longBase=Math.max(14,Math.min(22,Number(S.long)||18)),longCap=Math.min(28,Math.max(22,longBase+6));
+ var mult=[.95,1,1.05,.82,1.05,1.10,1.16,.88,1.12,1.18,1.25,.92,1.28,1.20,.85,.60];
+ var longMult=[.82,.90,.96,.75,1,1.08,1.12,.82,1.12,1.18,1.22,.88,1.22,1.10,.82,.62];
+ var phase=function(w){return w<=4?"Base":w<=8?"Build":w<=12?"Marathon Specific":w<=14?"Peak":"Taper";};
+ var workout=function(w){
+  if(w<=2)return "Easy aerobic terkontrol; tanpa tempo/interval. 4–6×20 detik strides opsional hanya bila bebas nyeri";
+  if(w===3)return "3×6 menit steady · RPE 5/10 · jog 3 menit";
+  if(w===4||w===8||w===12)return "Recovery week · seluruh sesi easy, tanpa kualitas";
+  if(w===5)return "3×8 menit threshold terkontrol · RPE 6/10 · jog 3 menit";
+  if(w===6)return "4×8 menit threshold terkontrol · RPE 6–7/10 · jog 3 menit";
+  if(w===7)return "3×10 menit threshold terkontrol · RPE 6–7/10 · jog 3 menit";
+  if(w===9)return "3×2 km marathon effort · jog 3 menit · jangan mengejar pace";
+  if(w===10)return "2×4 km marathon effort · jog 1 km";
+  if(w===11)return "3×3 km marathon effort · jog 1 km";
+  if(w===13)return "2×4 km marathon effort · jog 1 km";
+  if(w===14)return "3×2 km marathon effort · jog 1 km";
+  if(w===15)return "2×2 km marathon effort ringan · volume rendah";
+  return "Shakeout 20–25 menit easy + 4×15 detik strides opsional";
+ };
+ var out=[],inj=Array.isArray(S.inj)&&S.inj.length>0;
+ for(var w=1;w<=16;w++){
+  var ph=phase(w),rec=[4,8,12].indexOf(w)>-1,race=w===16&&!!S.race;
+  var total=Math.min(cap,base*mult[w-1]);if(inj)total*=.90;
+  var lr=Math.min(longCap,longBase*longMult[w-1],total*.46);
+  if(race)lr=42.195;
+  var remaining=Math.max(0,total-(race?42.195:lr));
+  var shares=[.25,.18,.32,.25],km=[0,0,0,0];
+  for(var z=0;z<4;z++)km[z]=Math.round(remaining*shares[z]*10)/10;
+  var diff=Math.round((remaining-km.reduce(function(a,b){return a+b;},0))*10)/10;km[2]=Math.max(0,Math.round((km[2]+diff)*10)/10);
+  var quality=workout(w);
+  if(inj&&w!==16)quality="Easy aerobic saja karena area cedera dipilih; tanpa interval/tempo/strides sampai gerak dan respons latihan nyaman";
+  var qText=km[2].toFixed(1)+" km total · "+quality;
+  if(w>=9&&w<=15&&!inj)qText+=" · MP acuan "+PC("mp")+"/km (panduan, bukan target wajib)";
+  var easy=function(k,extra){return k.toFixed(1)+" km "+extra+" @ "+PC("easy")+"/km"+pw(.7,.8);};
+  var recovery=function(k){return k.toFixed(1)+" km recovery easy @ "+PC("easy")+"/km"+pw(.65,.75);};
+  var longText=race?"HARI RACE 42.2 km · mulai konservatif, fueling terencana, jangan mengejar pace awal":
+   lr.toFixed(1)+" km long easy @ "+PC("easy")+"/km"+pw(.7,.8)+" · HR tetap di bawah batas easy pribadi; latih fueling dan minum";
+  if((w===10||w===13)&&!inj)longText+=" · 3–4 km terakhir marathon effort hanya bila seluruh sesi sebelumnya nyaman";
+  if(w===15)longText=lr.toFixed(1)+" km long easy pendek · tanpa fast finish";
+  if(w===16&&!race)longText=lr.toFixed(1)+" km easy ringan · taper, tanpa fast finish";
+  var days=[
+   ["Sen","R","Istirahat penuh / mobilitas ringan"],
+   ["Sel","E",easy(km[0],"easy aerobic")+" · Strength A ringan"],
+   ["Rab","E",recovery(km[1])+" · fokus pemulihan"],
+   ["Kam",rec?"E":"Q",rec?easy(km[2],"easy aerobic")+" · recovery week":qText+" · Strength B ringan bila nyaman"],
+   ["Jum","R","Istirahat penuh"],
+   ["Sab","E",easy(km[3],"easy santai")+" · jangan mengejar pace"],
+   ["Min","L",longText]
+  ];
+  if(race){
+   var raceDate=new Date(S.race+"T00:00:00"),raceIndex=(raceDate.getDay()+6)%7;
+   var raceDays=days.map(function(d,i){
+    if(i===raceIndex)return ["Sen Sel Rab Kam Jum Sab Min"[i*4]||d[0],"L","HARI RACE 42.2 km · ikuti strategi pacing dan fueling"];
+    if(i===raceIndex-1||i===raceIndex+1)return [d[0],"R","Istirahat / persiapan race"];
+    if(i===1||i===2||i===3)return [d[0],"E",i===3?"Shakeout 15–20 menit easy":"Easy 20–35 menit, sangat ringan"];
+    return [d[0],"R","Istirahat"];
+   });
+   var dayNames=["Sen","Sel","Rab","Kam","Jum","Sab","Min"];
+   raceDays.forEach(function(d,i){d[0]=dayNames[i];});
+   days=raceDays;
+  }
+  var weekTotal=race?42.195+km[0]+km[1]+km[2]:total;
+  if(race)weekTotal+=km[3];
+  out.push({w:w,ph:ph,tot:weekTotal,rec:rec,d:days});
+ }
+ return out;
+}
 function plan(){
+ if(S.dist==="42")return marathonPlan();
  var c=cfg(),N=weeksN(),inj=S.inj.length>0,out=[],km=Math.max(+S.km||20,12),lg=Math.max(+S.long||8,5);
  var peak=Math.min(Math.max(S.km*1.6,c.pk[0]),c.pk[1]),M=N-c.tp,TP={1:[.5],2:[.7,.45],3:[.75,.55,.35]}[c.tp],ultra=c.d>=50;
  for(var w=1;w<=N;w++){
@@ -238,9 +308,10 @@ function plan(){
   if(ultra&&!race)lt=lr.toFixed(0)+" km easy (hari 2, kaki lelah, jaga pace)";
   out.push({w:w,ph:ph,tot:tot,rec:rec,d:[["Sen","R","Istirahat"],["Sel","E",e+" · Strength A"],["Rab","E",er+" · recovery"],["Kam",qk,(race?"":(tot*.22).toFixed(1)+" km total · ")+q+" · Strength B"],["Jum","R","Istirahat / mobilitas"],["Sab",race?"R":"E",race?"Istirahat, makan cukup":sab],["Min","L",lt]]})}
  return out}
+
 var VW=-1;
-function mkPlan(){var oldVersion=S.plan&&S.plan.v;if(oldVersion===2&&S.log){Object.keys(S.log).forEach(function(k){var p=k.split("-");if(p.length===2&&(+p[1]===0||+p[1]===2))delete S.log[k]})}var c=cfg(),wk=plan(),n=wk.length,t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()-((t.getDay()+6)%7));var st=t.getTime();if(S.blockStart){var bd=new Date(S.blockStart+"T00:00:00");if(!isNaN(bd.getTime())){bd.setDate(bd.getDate()-((bd.getDay()+6)%7));st=bd.getTime()}}else if(S.race){var rd=new Date(S.race+"T00:00:00");if(!isNaN(rd.getTime())){rd.setDate(rd.getDate()-((rd.getDay()+6)%7)-(n-1)*7);if(rd.getTime()>st)st=rd.getTime()}}S.plan={v:3,weeks:wk,start:st,dist:S.dist,goal:S.goal,gp:S.gp,cp:S.cp,inj:S.inj.slice(),easy:PC("easy"),short:!!S.race&&weeksN()<c.mn};save()}
-function frozen(){if(!S.plan||S.plan.v!==3)mkPlan();return S.plan}
+function mkPlan(){var c=cfg(),wk=plan(),n=wk.length,t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()-((t.getDay()+6)%7));var st=t.getTime();if(S.blockStart){var bd=new Date(S.blockStart+"T00:00:00");if(!isNaN(bd.getTime())){bd.setDate(bd.getDate()-((bd.getDay()+6)%7));st=bd.getTime()}}else if(S.race){var rd=new Date(S.race+"T00:00:00");if(!isNaN(rd.getTime())){rd.setDate(rd.getDate()-((rd.getDay()+6)%7)-(n-1)*7);st=rd.getTime()}}S.plan={v:4,weeks:wk,start:st,dist:S.dist,goal:S.goal,gp:S.gp,cp:S.cp,inj:S.inj.slice(),easy:PC("easy"),short:!!S.race&&weeksN()<c.mn};save()}
+function frozen(){if(!S.plan||S.plan.v!==4)mkPlan();return S.plan}
 function curWk(n){if(VW>=0)return Math.min(VW,n-1);var i=Math.floor((Date.now()-frozen().start)/6048e5);return Math.max(0,Math.min(n-1,i))}
 
 var TAG={E:"Easy",Q:"Kualitas",L:"Long run",S:"Strength",R:"Rest"};
@@ -385,7 +456,7 @@ function viewSet(){
  var c=cfg(),h="<h1>Profil</h1><div class='mu'>Program tersimpan di perangkat ini dan tidak berubah sampai kamu menekan Simpan dan buat program.</div>";
  h+="<label>Jarak target</label><div class='chips'>"+Object.keys(D).map(function(k){return "<button class='chip"+(S.dist===k?" on":"")+"' onclick=\"sd('"+k+"')\">"+D[k].n+"</button>"}).join("")+"</div>";
  h+="<label>Tanggal race</label><input type='date' id='f-race' value='"+esc(S.race)+"'>";
- h+="<label>Tanggal mulai training block (16 minggu sebelum race)</label><input type='date' id='f-block-start' value='"+esc(S.blockStart||"")+"'><div class='mu'>Isi tanggal mulai blok utama. Jika tanggal race sudah diisi, tanggal mulai dihitung otomatis 16 minggu sebelumnya. Jika belum ada tanggal race, biarkan kosong—menu Endurance Bridge tetap aktif.</div>";
+ h+="<label>Tanggal mulai training block (16 minggu sebelum race)</label><input type='date' id='f-block-start' value='"+esc(S.blockStart||"")+"'><div class='mu'>Untuk marathon, tanggal mulai otomatis diatur ke Senin pada minggu ke-1 (16 minggu kalender termasuk race week). Ubah manual hanya bila perlu. Jika tanggal race belum diisi, biarkan kosong—Endurance Bridge tetap aktif.</div>";
  h+="<label>Target waktu ("+(c.d<=10?"menit:detik":"jam:menit")+")</label><input id='f-goal' value='"+esc(S.goal)+"'>";
  h+="<h2>Garmin Connect</h2><div class='card'><div id='garmin-status' class='mu'>Belum diuji. Tekan tombol untuk memeriksa koneksi aman ke Garmin Personal API.</div><button class='chip' style='margin-top:12px' onclick='gf()'>Uji koneksi Garmin</button><div class='src'>API Key hanya dibaca oleh backend Vercel, tidak dikirim ke browser. Pemeriksaan ini menguji autentikasi dan akses daftar jenis aktivitas; belum menyinkronkan riwayat latihan.</div></div>";
  h+="<div class='card'><div class='rw'><h3>Riwayat aktivitas Garmin</h3><span id='garmin-sync-state' class='mu'>Belum disinkronkan</span></div><button class='chip' style='margin-top:12px' onclick='syncGarmin()'>Sinkronkan aktivitas</button><div id='garmin-activities' class='mu' style='margin-top:12px'>Tekan Sinkronkan aktivitas untuk mengambil hingga 100 aktivitas dalam 90 hari terakhir.</div><div class='src'>Data diambil langsung dari Garmin saat diminta. Sinkronisasi ini belum menyimpan data ke server atau mengubah program latihan secara otomatis.</div></div>";
@@ -396,10 +467,10 @@ function viewSet(){
  h+="<label>Cedera atau area bermasalah</label><div class='chips'>"+Object.keys(INJ).map(function(k){return "<button class='chip"+(S.inj.indexOf(k)>-1?" on":"")+"' onclick=\"tg('"+k+"')\">"+INJ[k].n+"</button>"}).join("")+"</div>";
  h+="<button class='pri' onclick='sv()'>Simpan dan buat program</button>";
  $("v-set").innerHTML=h}
-function rd(){var g=function(i){return $(i).value};S.race=g("f-race");S.blockStart=g("f-block-start")||"";if(!S.blockStart&&S.race){var bs=new Date(S.race+"T00:00:00");if(!isNaN(bs.getTime())){bs.setDate(bs.getDate()-112);S.blockStart=bs.getFullYear()+"-"+String(bs.getMonth()+1).padStart(2,"0")+"-"+String(bs.getDate()).padStart(2,"0");}}S.goal=g("f-goal")||cfg().g;S.gp=g("f-gp");S.km=+g("f-km")||25;S.long=+g("f-long")||10;S.cp=+g("f-cp")||0}
+function rd(){var g=function(i){return $(i).value};var oldBlock=S.blockStart||"",entered=g("f-block-start")||"",race=g("f-race")||"";if(entered!==oldBlock)S.blockStartAuto=false;S.race=race;if(race&&(S.blockStartAuto||!entered)){var rd0=new Date(race+"T00:00:00");if(!isNaN(rd0.getTime())){rd0.setDate(rd0.getDate()-((rd0.getDay()+6)%7)-15*7);S.blockStart=rd0.getFullYear()+"-"+String(rd0.getMonth()+1).padStart(2,"0")+"-"+String(rd0.getDate()).padStart(2,"0");S.blockStartAuto=true;}}else{S.blockStart=entered;if(!race&&S.blockStartAuto){S.blockStart="";S.blockStartAuto=false;}}S.goal=g("f-goal")||cfg().g;S.gp=g("f-gp");S.km=+g("f-km")||25;S.long=+g("f-long")||10;S.cp=+g("f-cp")||0}
 function sd(k){rd();S.dist=k;S.goal=D[k].g;S.gp=G.p[k]||"";save();viewSet()}
 function tg(k){rd();var i=S.inj.indexOf(k);i>-1?S.inj.splice(i,1):S.inj.push(k);save();viewSet()}
-function sv(){rd();S.plan=null;VW=-1;mkPlan();show("plan")}
+function sv(){rd();if(S.race){var raceDate=new Date(S.race+"T00:00:00");if(isNaN(raceDate.getTime())){alert("Tanggal race tidak valid.");return;}if(raceDate.getTime()<new Date(TD()+"T00:00:00").getTime()){if(!confirm("Tanggal race sudah lewat. Tetap buat program?"))return;}}if(S.plan&&S.plan.weeks){S.planArchive=Array.isArray(S.planArchive)?S.planArchive:[];S.planArchive.unshift({savedAt:new Date().toISOString(),plan:S.plan,log:S.log||{}});S.planArchive=S.planArchive.slice(0,5);S.log={};}S.plan=null;VW=-1;mkPlan();save();show("plan")}
 function show(v){["plan","str","race","set"].forEach(function(x){$("v-"+x).classList.toggle("hide",x!==v)});
  document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.v===v)});
  ({plan:viewPlan,str:viewStr,race:viewRace,set:viewSet})[v]();window.scrollTo(0,0)}
