@@ -267,16 +267,16 @@ function marathonPlan(){
   ];
   if(race){
    var raceDate=new Date(S.race+"T00:00:00"),raceIndex=(raceDate.getDay()+6)%7;
-   var easyIndexes=[(raceIndex+2)%7,(raceIndex+3)%7,(raceIndex+4)%7];
+   var easyIndexes=[raceIndex-5,raceIndex-4,raceIndex-3].filter(function(x){return x>=0;});
    var easyDistances=[km[0],km[1],km[2]],easyCount=0,dayNames=["Sen","Sel","Rab","Kam","Jum","Sab","Min"];
    days=days.map(function(d,i){
     if(i===raceIndex)return [dayNames[i],"L","HARI RACE 42.2 km · ikuti strategi pacing dan fueling"];
-    if(i===(raceIndex+6)%7||i===(raceIndex+1)%7)return [dayNames[i],"R","Istirahat / persiapan race"];
+    if((raceIndex>0&&i===raceIndex-1)||(raceIndex<6&&i===raceIndex+1))return [dayNames[i],"R","Istirahat / persiapan race"];
     if(easyIndexes.indexOf(i)>-1){var dist=easyDistances[easyCount++];return [dayNames[i],"E",dist.toFixed(1)+" km shakeout/easy sangat ringan"]; }
     return [dayNames[i],"R","Istirahat"];
    });
   }
-  var weekTotal=race?42.195+km[0]+km[1]+km[2]:total;
+  var weekTotal=race?42.195+easyDistances.slice(0,easyCount).reduce(function(a,b){return a+b;},0):total;
   out.push({w:w,ph:ph,tot:weekTotal,rec:rec,d:days});
  }
  return out;
