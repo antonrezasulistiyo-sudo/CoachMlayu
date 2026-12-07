@@ -242,10 +242,9 @@ function marathonPlan(){
   var lr=Math.min(longCap,longBase*longMult[w-1],total*.46);
   if(race)lr=42.195;
   var remaining=Math.max(0,total-(race?42.195:lr));
-  if(race){km=[5,4,3,0];}
   var shares=[.25,.18,.32,.25],km=[0,0,0,0];
   for(var z=0;z<4;z++)km[z]=Math.round(remaining*shares[z]*10)/10;
-  var diff=Math.round((remaining-km.reduce(function(a,b){return a+b;},0))*10)/10;km[2]=Math.max(0,Math.round((km[2]+diff)*10)/10);
+  var diff=Math.round((remaining-km.reduce(function(a,b){return a+b;},0))*10)/10;km[2]=Math.max(0,Math.round((km[2]+diff)*10)/10);if(race){km=[5,4,3,0];}
   var quality=workout(w);
   if(inj&&w!==16)quality="Easy aerobic saja karena area cedera dipilih; tanpa interval/tempo/strides sampai gerak dan respons latihan nyaman";
   var qText=km[2].toFixed(1)+" km total · "+quality;
