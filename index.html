@@ -69,7 +69,7 @@ nav{gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}nav butt
 .compact-panel .card{margin:8px 0}#v-plan>h2:first-of-type{margin-top:14px}
 #v-set .pri{position:sticky;bottom:74px;z-index:3;box-shadow:0 4px 20px rgba(0,0,0,.25)}
 button,input,summary{touch-action:manipulation}
-@media(min-width:700px){main{padding:20px 22px 26px}#v-set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;align-items:start}#v-set>h1,#v-set>.mu,#v-set>.src,#v-set>.pri,#v-set>.compact-panel{grid-column:1/-1;width:100%}}
+@media(min-width:700px){main{padding:20px 22px 26px}#v-set:not(.hide){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;align-items:start}#v-set>h1,#v-set>.mu,#v-set>.src,#v-set>.pri,#v-set>.compact-panel{grid-column:1/-1;width:100%}}
 @media(max-width:380px){main{padding:10px 10px 16px}.card{padding:11px}nav button{font-size:11px}}
 
 </style>
