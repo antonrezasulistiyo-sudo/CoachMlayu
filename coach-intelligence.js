@@ -100,15 +100,13 @@
     var checkComplete=!!(check.rd&&painToday!=null&&fatigue!=null&&sleepManual!=null&&sleepManual>0);
     var syncTime=data.syncedAt?new Date(data.syncedAt).getTime():NaN;
     var syncAge=isFinite(syncTime)?Math.max(0,(Date.now()-syncTime)/3600000):Infinity;
-    var syncTime=data.syncedAt?new Date(data.syncedAt).getTime():NaN;
-    var syncAge=isFinite(syncTime)?Math.max(0,(Date.now()-syncTime)/3600000):Infinity;
     var next=data.nextSession||null,action,title,advice;
     if(stop){action="REST";title="Tunda sesi lari";advice="Jangan lakukan sesi lari terencana hari ini. Jangan mengganti sesi yang terlewat. Evaluasi gejala; cari pemeriksaan klinis bila nyeri berat, memburuk, bengkak, atau mengubah cara berjalan.";}
     else if(modify){action="MODIFY";title="Turunkan tuntutan sesi";advice="Tunda interval, tempo, dan long run berat. Pilih istirahat; easy sangat ringan hanya bila berjalan normal, nyeri tidak meningkat, dan pemanasan nyaman. Hentikan bila gejala bertambah; evaluasi ulang 24 jam.";}
     else if(!checkComplete){action="CHECK-IN";title="Lengkapi check-in";advice="Data belum cukup untuk menyatakan siap. Lengkapi tidur, kondisi subjektif, kelelahan, dan nyeri sebelum sesi berikutnya.";}
-    else if(!isFinite(syncAge)||syncAge>36){action="SYNC";title="Sinkronkan Garmin";advice="Check-in tersedia, tetapi data Garmin belum tersinkron dalam 36 jam terakhir. Sinkronkan sebelum memakai rekomendasi penuh; jangan menaikkan intensitas sementara.";}
-    else if(!isFinite(syncAge)||syncAge>36){action="SYNC";title="Sinkronkan Garmin";advice="Data Garmin belum tersinkron dalam 36 jam terakhir. Sinkronkan sebelum memakai rekomendasi penuh; jangan menaikkan intensitas sementara.";}\n    else{action="PROCEED";title="Ikuti rencana dengan kontrol";advice="Tidak ada pemicu modifikasi pada data yang tersedia. Ikuti sesi sesuai rencana, tanpa menambah jarak/intensitas, dan ubah keputusan bila nyeri atau usaha terasa tidak wajar.";}
-    return {action:action,title:title,advice:advice,flags:flags,checkComplete:checkComplete,syncAgeHours:syncAge,next:next,
+    else if(!isFinite(syncAge)||syncAge>36){action="SYNC";title="Sinkronkan Garmin";advice="Data Garmin belum tersinkron dalam 36 jam terakhir. Sinkronkan sebelum memakai rekomendasi penuh; jangan menaikkan intensitas sementara.";}
+    else{action="PROCEED";title="Ikuti rencana dengan kontrol";advice="Tidak ada pemicu modifikasi pada data yang tersedia. Ikuti sesi sesuai rencana, tanpa menambah jarak/intensitas, dan ubah keputusan bila nyeri atau usaha terasa tidak wajar.";}
+    return {action:action,title:title,advice:advice,flags:flags,checkComplete:checkComplete,next:next,
       load:a,recovery:r,painToday:painToday,fatigue:fatigue,sleepManual:sleepManual,latest:latest,syncAgeHours:syncAge};
   }
   function render(data){
