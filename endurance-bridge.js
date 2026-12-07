@@ -1,34 +1,70 @@
 /* CoachMlayu Endurance Bridge
  * Temporary aerobic-maintenance menu before the formal training block.
- * Adaptive guardrails use subjective check-in and Garmin activity feedback.
+ * Progression is earned from complete, explicitly recorded stable weeks.
  */
 (function(global){
   "use strict";
   function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
   function dayKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
-  function parseDate(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(s||"")))return null;var p=s.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]);return dayKey(d)===s?d:null;}
+  function parseDate(s){if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(s||"")))return null;var p=s.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]);return dayKey(d)===s?d:null;}
   function isRun(a){var t=a&&a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();return /run|trail|treadmill/.test(k);}
+  function activityId(a){return String(a&&(a.activityId||a.activityIdPk||a.id)||"");}
+  function dateOf(a){var s=String(a&&(a.startTimeLocal||a.startTimeGMT||a.startTime)||"").slice(0,10);return parseDate(s);}
+  function num(v){return v===null||v===undefined||v===""||!isFinite(Number(v))?null:Number(v);}
+  function mondayOf(d){var x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
+  function stableWeekReview(activities,feedback,today){
+    var monday=mondayOf(today),weeks=[],byKey={};
+    for(var i=1;i<=8;i++){var start=new Date(monday);start.setDate(start.getDate()-i*7);var key=dayKey(start);byKey[key]={start:start,runs:[],km:0};weeks.push(byKey[key]);}
+    (activities||[]).filter(isRun).forEach(function(a){
+      var d=dateOf(a);if(!d||d>=monday)return;
+      var start=mondayOf(d),w=byKey[dayKey(start)];if(!w)return;
+      w.runs.push(a);w.km+=(Number(a.distance)||0)/1000;
+    });
+    weeks.sort(function(a,b){return b.start-a.start;});
+    var stable=0,review=[];
+    for(var j=0;j<weeks.length;j++){
+      var w=weeks[j],prior=weeks[j+1],painComplete=true,painMax=0,rpes=[],weak=false;
+      w.runs.forEach(function(a){
+        var f=feedback[activityId(a)]||{},pd=num(f.painDuring),pa=num(f.painAfter),g=a.garminSelfEvaluation||{};
+        if(pd===null||pa===null)painComplete=false;
+        else painMax=Math.max(painMax,pd,pa);
+        if(g.available&&g.evaluated&&g.rpe!=null)rpes.push(Number(g.rpe));
+        if(g.available&&g.evaluated&&/^(sangat lemah|lemah)$/i.test(String(g.feeling||"")))weak=true;
+      });
+      var rpeMean=rpes.length?rpes.reduce(function(s,x){return s+x;},0)/rpes.length:null;
+      var volumeStable=!!(prior&&prior.km>0&&w.km<=prior.km*1.10);
+      var ok=w.runs.length>=3&&painComplete&&painMax<=1&&rpes.length>=2&&rpeMean<=5&&!weak&&volumeStable;
+      review.push({week:dayKey(w.start),runs:w.runs.length,km:w.km,ok:ok});
+      if(j===0&&!ok)break;
+      if(ok)stable++;else break;
+    }
+    return {stableWeeks:stable,review:review};
+  }
   function render(data){
     data=data||{};
     var today=new Date();today.setHours(0,0,0,0);
     var start=parseDate(data.blockStart),daysLeft=start?Math.ceil((start-today)/86400000):null;
     var check=data.checkin||{},activities=(data.activities||[]).filter(isRun).slice().sort(function(a,b){return String(b.startTimeLocal||b.startTimeGMT||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||""));});
-    var feedback=data.feedback||{},latest=activities[0]||null,id=latest?String(latest.activityId||latest.activityIdPk||latest.id||""):"",f=id?feedback[id]||{}:{},g=latest&&latest.garminSelfEvaluation||{};
-    function val(x){return x===null||x===undefined||x===""||!isFinite(Number(x))?null:Number(x);}
-    var pains=[val(check.pain),val(check.painDuring),val(check.painAfter),val(f.painDuring),val(f.painAfter)].filter(function(x){return x!==null;});
-    var pain=pains.length?Math.max.apply(null,pains):null,fatigue=val(check.fatigue),sleep=val(check.sl),rpe=g.available&&g.evaluated?val(g.rpe):null;
+    var feedback=data.feedback||{},latest=activities[0]||null,id=latest?activityId(latest):"",f=id?feedback[id]||{}:{},g=latest&&latest.garminSelfEvaluation||{};
+    var pains=[num(check.pain),num(check.painDuring),num(check.painAfter),num(f.painDuring),num(f.painAfter)].filter(function(x){return x!==null;});
+    var pain=pains.length?Math.max.apply(null,pains):null,fatigue=num(check.fatigue),sleep=num(check.sl),rpe=g.available&&g.evaluated?num(g.rpe):null;
     var weak=g.available&&g.evaluated&&/^(sangat lemah|lemah)$/i.test(String(g.feeling||""));
     var coach=global.CoachIntelligence&&typeof global.CoachIntelligence.analyze==="function"?global.CoachIntelligence.analyze({activities:activities,feedback:feedback,checkin:check,recoverySources:data.recoverySources||{},syncedAt:data.syncedAt||null}):null;
     var stop=(pain!==null&&pain>=4)||(fatigue!==null&&fatigue>=8)||(coach&&coach.action==="REST");
     var modify=!stop&&((pain!==null&&pain>=2)||(fatigue!==null&&fatigue>=6)||(sleep!==null&&sleep>0&&sleep<5.5)||(rpe!==null&&rpe>=8)||weak||(coach&&coach.action==="MODIFY"));
     var nearStart=daysLeft!==null&&daysLeft>=0&&daysLeft<=7;
+    var stable=stableWeekReview(activities,feedback,today);
+    var progressionSteps=stop||modify?0:Math.min(3,Math.floor(stable.stableWeeks/2));
+    var progressionPct=progressionSteps*5;
     var mode=stop?"REST":modify?"MODIFY":"MAINTAIN";
-    var title=stop?"Tunda lari sementara":modify?"Endurance ringan · turunkan durasi":"Endurance maintenance · pertahankan konsistensi";
+    var title=stop?"Tunda lari sementara":modify?"Endurance ringan · turunkan durasi":progressionPct?"Endurance progresif · naik bertahap":"Endurance maintenance · pertahankan konsistensi";
     var note=stop
       ?"Nyeri atau kelelahan melewati ambang pemantauan. Tidak ada sesi lari/long run; pilih istirahat. Jalan santai hanya bila tidak nyeri dan pola berjalan normal."
       :modify
       ?"Menu tetap menjaga rutinitas aerobik, tetapi durasi dipangkas dan tidak ada strides/tempo. Lari hanya bila berjalan normal, nyeri tidak meningkat, dan pemanasan terasa nyaman. Hentikan bila gejala bertambah."
-      :"Lima sesi easy dengan satu long run santai. Tidak ada interval atau tempo selama fase transisi; tujuan utamanya menjaga aerobic base tanpa mengejar mileage.";
+      :progressionPct
+      ?"Dua minggu stabil telah terverifikasi. Durasi naik "+progressionPct+"% dari menu dasar, tetap seluruhnya easy; tidak ada interval atau tempo."
+      :"Pertahankan aerobic base dengan lima sesi easy ringan. Belum ada progresi sampai data dua minggu stabil benar-benar lengkap; data nyeri yang kosong tidak dianggap nol.";
     if(nearStart&&!stop){note+=" Training block dimulai dalam 7 hari, jadi volume bridge diturunkan agar masuk ke blok utama dengan segar.";}
     var schedule=[
       {day:1,name:"Senin",type:"REST",mins:0,desc:"Istirahat penuh atau mobilitas ringan"},
@@ -39,6 +75,7 @@
       {day:6,name:"Sabtu",type:"EASY",mins:30,desc:"Easy santai, tanpa mengejar pace"},
       {day:0,name:"Minggu",type:"LONG EASY",mins:85,desc:"Long run easy, jaga HR dan effort tetap terkendali"}
     ];
+    if(progressionPct&&!modify&&!stop)schedule.forEach(function(x){if(x.mins>0)x.mins=Math.round(x.mins*(1+progressionPct/100));});
     if(modify){
       schedule.forEach(function(x){if(x.mins>0)x.mins=Math.round(x.mins*.75);});
       var sun=schedule.filter(function(x){return x.day===0;})[0];sun.mins=Math.min(sun.mins,60);sun.desc="Long easy dipangkas; hanya bila nyeri tidak meningkat dan pemanasan nyaman";
@@ -47,18 +84,13 @@
     if(stop){
       schedule.forEach(function(x){if(x.mins>0){x.type="REST / WALK";x.mins=0;x.desc="Tidak berlari. Istirahat; jalan 10–20 menit hanya bila bebas nyeri dan berjalan normal."; }});
     }
-    if(nearStart&&!stop){
-      schedule.forEach(function(x){if(x.mins>0)x.mins=Math.round(x.mins*.85);});
-    }
+    if(nearStart&&!stop)schedule.forEach(function(x){if(x.mins>0)x.mins=Math.round(x.mins*.85);});
     var h="<section class='card' style='margin-top:14px;border-color:var(--ac)'><h3>Endurance Bridge · fase sebelum training block</h3>";
     h+="<div class='mu'>Menu sementara untuk menjaga aerobic base. Tidak menggantikan atau mengubah program utama 16 minggu.</div>";
     h+="<div class='warn "+(stop?"bad":modify?"":"ok")+"'><b>"+esc(mode)+" · "+esc(title)+"</b><br>"+esc(note)+"</div>";
-    if(start){
-      h+="<div class='ex'><b>Mulai training block · "+esc(data.blockStart)+"</b><span>"+(daysLeft>0?"Tersisa "+daysLeft+" hari menuju training block.":daysLeft===0?"Training block dimulai hari ini. Gunakan program utama.":"Tanggal mulai sudah lewat. Gunakan program utama dan perbarui tanggal bila jadwal berubah.")+"</span></div>";
-    }else{
-      h+="<div class='ex'><b>Tanggal mulai training block belum diisi</b><span>Menu endurance ini tetap aktif sampai tanggal mulai ditentukan di tab Profil.</span></div>";
-    }
-    var active= start&&daysLeft<=0;
+    if(start)h+="<div class='ex'><b>Mulai training block · "+esc(data.blockStart)+"</b><span>"+(daysLeft>0?"Tersisa "+daysLeft+" hari menuju training block.":daysLeft===0?"Training block dimulai hari ini. Gunakan program utama.":"Tanggal mulai sudah lewat. Gunakan program utama dan perbarui tanggal bila jadwal berubah.")+"</span></div>";
+    else h+="<div class='ex'><b>Tanggal mulai training block belum diisi</b><span>Menu endurance ini tetap aktif sampai tanggal mulai ditentukan di tab Profil.</span></div>";
+    var active=start&&daysLeft<=0;
     if(!active){
       h+="<h3 style='margin-top:16px'>Menu 7 hari ke depan</h3>";
       var todayDay=today.getDay();
@@ -68,13 +100,12 @@
         var detail=x.mins>0?(x.mins+" menit · "+x.desc):x.desc;
         h+="<div class='ex'><b>"+esc(x.name)+" · "+dateLabel+" · "+esc(x.type)+"</b><span>"+esc(detail)+"</span></div>";
       });
-      h+="<div class='src'>Panduan intensitas: easy berbasis percakapan dan RPE sekitar 2–4/10. Adaptasi memakai check-in, nyeri per aktivitas, RPE/Feeling Garmin, serta tren tidur, HRV, Resting HR, dan beban bila sampelnya cukup. HR easy/long run mengikuti zona pribadi Garmin; jangan memaksa pace. Bila dua minggu berturut-turut stabil tanpa nyeri dan respons latihan baik, durasi dapat dinaikkan sedikit—bukan otomatis.</div>";
-    }else{
-      h+="<div class='warn ok'>Fase bridge selesai. Mulai ikuti program utama pada tab Program.</div>";
-    }
+      h+="<div class='ex'><b>Progresi terverifikasi · "+stable.stableWeeks+" minggu stabil</b><span>"+(stable.stableWeeks<2?"Belum cukup bukti untuk menaikkan durasi. Dibutuhkan dua minggu kalender lengkap dengan minimal 3 lari/minggu, catatan nyeri saat & setelah untuk setiap lari (≤1/10), minimal 2 Self Evaluation (RPE rata-rata ≤5), feeling tidak lemah, dan volume tidak melonjak >10%.":"Progresi dibatasi maksimal +5% setiap dua minggu stabil, sampai +15%; tetap tanpa sesi kualitas selama fase bridge.")+"</span></div>";
+      h+="<div class='src'>Panduan intensitas: easy berbasis percakapan dan RPE sekitar 2–4/10. Gunakan zona HR pribadi sebagai batas atas, bukan target pace. Progresi hanya berlaku bila data lengkap; bila ada data nyeri kosong, sistem menahan kenaikan. Bila gejala muncul, turunkan durasi atau istirahat.</div>";
+    }else h+="<div class='warn ok'>Fase bridge selesai. Mulai ikuti program utama pada tab Program.</div>";
     if(latest)h+="<div class='src'>Sinyal terakhir yang terbaca: "+esc(String(latest.startTimeLocal||latest.startTimeGMT||"").slice(0,10))+" · RPE "+(rpe===null?"belum tersedia":esc(rpe+"/10"))+" · Feeling "+esc(g.feeling||"belum tersedia")+" · nyeri tertinggi "+(pain===null?"belum diisi":esc(pain+"/10"))+".</div>";
-    h+="<div class='src'>Aturan adaptasi: nyeri ≥4/10 atau kelelahan ≥8/10 menunda lari; sinyal moderat memangkas durasi sekitar 25% dan meniadakan intensitas. Ini heuristik pemantauan, bukan diagnosis. Strength kaki hanya dilakukan bila gerak nyaman dan tidak memperburuk gejala.</div></section>";
+    h+="<div class='src'>Aturan keselamatan: nyeri ≥4/10 atau kelelahan ≥8/10 menunda lari; sinyal moderat memangkas durasi sekitar 25% dan meniadakan intensitas. Ini heuristik pemantauan, bukan diagnosis. Strength kaki hanya dilakukan bila gerak nyaman dan tidak memperburuk gejala.</div></section>";
     return h;
   }
-  global.EnduranceBridge={render:render};
+  global.EnduranceBridge={render:render,reviewStableWeeks:stableWeekReview};
 })(window);
