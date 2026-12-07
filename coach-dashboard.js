@@ -9,7 +9,13 @@
   function dateOf(s){var p=String(s||"").slice(0,10).split("-");if(p.length!==3)return null;var d=new Date(+p[0],+p[1]-1,+p[2]);return isNaN(d.getTime())?null:d;}
   function key(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
   function monday(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
-  function isRun(a){var t=a&&a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();return k.indexOf("run")>=0||k.indexOf("trail")>=0||k.indexOf("treadmill")>=0;}
+  function isRun(a){
+      if(global.EnduranceBridge&&typeof global.EnduranceBridge.isRun==="function")return global.EnduranceBridge.isRun(a);
+      var types=[a&&a.activityType,a&&a.activityTypeDTO,a&&a.activityTypeDto,a&&a.sportTypeDTO],keys=[];
+      types.forEach(function(t){if(typeof t==="string")keys.push(t);else if(t&&typeof t==="object")keys.push(t.typeKey,t.typeName,t.sportType,t.name);});
+      keys.push(a&&a.activityTypeKey,a&&a.sportTypeKey,a&&a.sportType);
+      return keys.some(function(v){return /run|trail|treadmill/i.test(String(v||""));});
+    }
   function render(activities,feedback){
     var runs=(Array.isArray(activities)?activities:[]).filter(isRun);
     if(!runs.length)return "<section class='card'><h3>Coach Dashboard · tren latihan</h3><div class='mu'>Sinkronkan Garmin untuk melihat tren jarak, durasi, RPE, dan respons nyeri.</div></section>";
