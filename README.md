@@ -15,29 +15,37 @@ CoachMlayu is a single-user, installable running-coach PWA. It uses a static fro
 
 Framework preset: **Other**. Build command and output directory: leave empty.
 
-Set these environment variables in **Preview** and **Production**:
+Set this environment variable in **Preview** and **Production**:
 
-1. `GARMIN_PERSONAL_API_KEY` — the Garmin Personal API key. It is read only by the server-side functions.
-2. `COACHMLAYU_ACCESS_CODE` — a separate random access code, at least 20 characters. Use a password manager to generate a long random value. Do not put it in GitHub or send it in chat.
+1. `GARMIN_PERSONAL_API_KEY` — the Garmin Personal API key. It is read only by server-side functions and is never sent to the browser.
 
-After adding or changing either variable, redeploy the corresponding Vercel environment.
+No CoachMlayu access-code variable is required. After adding or changing the Garmin key, redeploy the corresponding Vercel environment.
 
 ## First-time access
 
 1. Open the deployed app.
 2. Go to **Profil → Garmin Connect**.
-3. Enter `COACHMLAYU_ACCESS_CODE` and press **Simpan kode akses**.
-4. Press **Uji koneksi Garmin**, then **Sinkronkan aktivitas**.
+3. Press **Uji koneksi Garmin**, then **Sinkronkan aktivitas**.
 
-The access code is held in the current browser session (session storage), not in the app's training-data record. It may need to be entered again after the browser session ends.
+There is no separate access-code prompt for this single-user deployment.
 
 ## Privacy and data behavior
 
-- Every `/api/garmin/*` endpoint checks the separate access code before contacting Garmin or returning personal activity/recovery data.
+- Garmin API routes are publicly callable without a separate app access code. Anyone who knows the deployment URL could request activity, recovery and heart-rate-zone data returned by these routes. Use this only while you accept that exposure, or enable Vercel Deployment Protection / another server-side access control before sharing the URL.
 - The Garmin API key and Garmin bearer token stay server-side. Garmin calls are read-only.
-- Training settings, activity snapshots, pain feedback and check-ins are stored in the browser's local storage on that device. They do not automatically sync to another device and clearing browser site data can remove them.
+- Training settings, activity snapshots, pain feedback and check-ins are stored in browser local storage on that device. They do not automatically sync to another device and clearing browser site data can remove them.
 - The app does not write workouts or health data back to Garmin.
 - Adaptive recommendations are transparent monitoring heuristics, not medical diagnoses, official Garmin Training Readiness, or injury predictions. Missing values are not interpreted as zero or as proof of recovery.
+
+## Development
+
+The app is intentionally build-free. Frontend modules are loaded directly from `index.html`; server-side Garmin routes live in `api/garmin/`.
+
+Run the automated regression tests with Node.js 18 or newer:
+
+```bash
+node --test tests/*.test.js
+```
 
 ## Training-block dates
 
