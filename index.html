@@ -137,6 +137,7 @@ async function syncGarmin(){
   var j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||"Sinkronisasi gagal");
   var zoneInfo=null,zoneError=null;
   try{var zr=await fetch("/api/garmin/hr-zones",{headers:garminHeaders()});var zj=await zr.json();if(zr.ok&&zj.ok)zoneInfo=zj.zones;else zoneError=zj.error||"Zona HR tidak tersedia";}catch(ze){zoneError="Gagal membaca profil zona HR";}
+  var parsedHrZones=zoneInfo?garminRunningZones(zoneInfo):null;if(parsedHrZones)S.garminHrZones=parsedHrZones;
   var rows=j.activities||[];
   var runs=rows.filter(function(a){var t=a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();return k.indexOf("run")>-1||k.indexOf("trail")>-1||k.indexOf("treadmill")>-1;});
   // Garmin Personal API exposes activity Self Evaluation through the documented activity detail.
@@ -169,6 +170,8 @@ async function syncGarmin(){
   var maxWeek=Math.max(1,...weeks.map(function(w){return w.km}));
   function wd(d){return ("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2);}
   var html="<div><b>"+runs.length+" aktivitas lari</b> dari "+rows.length+" total aktivitas · "+total.toFixed(1)+" km dalam 90 hari<br>Aktivitas terpanjang: "+longest.toFixed(1)+" km<br>Rata-rata 28 hari terakhir: <b>"+avg28.toFixed(1)+" km/minggu</b></div>";
+  if(S.garminHrZones)html+="<div class='ex'><b>Zona HR lari Garmin · "+esc(S.garminHrZones.sport)+"</b><span>Z1 ≥"+S.garminHrZones.floors[0]+" · Z2 ≥"+S.garminHrZones.floors[1]+" · Z3 ≥"+S.garminHrZones.floors[2]+" · Z4 ≥"+S.garminHrZones.floors[3]+" · Z5 ≥"+S.garminHrZones.floors[4]+" bpm</span></div>";
+  else if(zoneError)html+="<div class='mu'>Profil zona HR Garmin belum terbaca; panduan sementara memakai batas yang tersimpan sebelumnya.</div>";
   html+="<div class='card'><b>Program otomatis dicocokkan dengan Garmin</b><br>"+planMatch.matched+" dari "+planMatch.planned+" sesi terjadwal dalam 90 hari terakhir cocok berdasarkan tanggal · "+planMatch.km.toFixed(1)+" km aktual yang dicocokkan.<div class='src'>Satu aktivitas dipasangkan maksimal ke satu sesi pada tanggal yang sama. Aktivitas tambahan tetap masuk statistik volume, tetapi tidak otomatis dianggap sesi program.</div></div>";
   if(!runs.length)html+="<div class='warn'>Belum ditemukan aktivitas lari pada respons Garmin. Data aktivitas tersedia: "+rows.length+".</div>";
   html+="<h3 style='margin-top:18px'>Volume mingguan · 12 minggu</h3><div style='display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;margin-top:12px'>";
@@ -269,7 +272,15 @@ function pt(s,d){var a=String(s||"").split(":").map(Number);if(!a.length||a.some
 function p2s(x){x=Math.round(x);return Math.floor(x/60)+":"+("0"+x%60).slice(-2)}
 function cfg(){return D[S.dist]||D["42"]}
 function mp(){var c=cfg(),g=pt(S.goal,c.d)||pt(c.g,c.d);return g/c.d*Math.pow(42.195/c.d,.06)}
-function hr(a){var z=G.hr.z,x=a<=.8?[z[0]+6,z[2]-1]:a<.9?[z[2],z[3]-1]:[z[3],z[3]+9];return " · HR "+x[0]+"–"+x[1]}
+function garminRunningZones(payload){
+ var list=Array.isArray(payload)?payload:(payload&&Array.isArray(payload.heartRateZones)?payload.heartRateZones:[]);
+ var p=list.filter(function(x){return String(x&&x.sport||"").toUpperCase()==="RUNNING";})[0]||list.filter(function(x){return String(x&&x.sport||"").toUpperCase()==="DEFAULT";})[0]||list[0];
+ if(!p)return null;
+ var floors=[1,2,3,4,5].map(function(i){return Number(p["zone"+i+"Floor"]);});
+ if(floors.some(function(x){return !isFinite(x)||x<=0;})||floors.some(function(x,i){return i>0&&x<=floors[i-1];}))return null;
+ return {sport:p.sport||"DEFAULT",floors:floors,fetchedAt:new Date().toISOString()};
+}
+function hr(a){var z=S.garminHrZones&&Array.isArray(S.garminHrZones.floors)?S.garminHrZones.floors:G.hr.z,x=a<=.8?[z[0]+6,z[2]-1]:a<.9?[z[2],z[3]-1]:[z[3],z[3]+9];return " · HR "+x[0]+"–"+x[1]}
 function pw(a,b){return hr(a)+(S.cp>0?" · "+Math.round(S.cp*a)+"–"+Math.round(S.cp*b)+" W":"")}
 function PC(k){var m=mp();return {easy:p2s(m+75)+"–"+p2s(m+105),mp:p2s(m),tempo:p2s(m-15),p10:p2s(m-30),p5:p2s(m-40)}[k]}
 
