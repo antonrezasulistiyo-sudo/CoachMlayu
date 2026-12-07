@@ -39,7 +39,11 @@
   }
   function analyze(data){
     data=data||{};var now=dayStart(new Date()),activities=(Array.isArray(data.activities)?data.activities:[]).filter(isRun),feedback=data.feedback||{},check=data.checkin||{};
-    var parsed=activities.map(function(a){var id=activityId(a),f=id?feedback[id]||{}:{},g=a.garminSelfEvaluation||{},d=parseDate(stamp(a));var pain=[f.painDuring,f.painAfter].filter(function(x){return x!==null&&x!==undefined&&x!==""&&isFinite(Number(x));}).map(Number);return {a:a,id:id,date:d,km:(Number(a.distance)||0)/1000,rpe:g.available&&g.evaluated&&g.rpe!=null?Number(g.rpe):null,feeling:g.available&&g.evaluated?String(g.feeling||""): "",pain:pain.length?Math.max.apply(null,pain):null,painDuring:f.painDuring==null||f.painDuring===""?null:Number(f.painDuring),painAfter:f.painAfter==null||f.painAfter===""?null:Number(f.painAfter)};}).filter(function(x){return x.date&&x.date<=now;}).sort(function(a,b){return b.date-a.date;});
+    var parsed=activities.map(function(a){var id=activityId(a),f=id?feedback[id]||{}:{},g=a.garminSelfEvaluation||{},d=parseDate(stamp(a));var pain=[f.painDuring,f.painAfter].filter(function(x){return x!==null&&x!==undefined&&x!==""&&isFinite(Number(x));}).map(Number);return {a:a,id:id,date:d,km:(Number(a.distance)||0)/1000,rpe:g.available&&g.evaluated&&g.rpe!=null?Number(g.rpe):null,feeling:g.available&&g.evaluated?String(g.feeling||""): "",pain:pain.length?Math.max.apply(null,pain):null,painDuring:f.painDuring==null||f.painDuring===""?null:Number(f.painDuring),painAfter:f.painAfter==null||f.painAfter===""?null:Number(f.painAfter)};}).filter(function(x){return x.date&&x.date<=now;}).sort(function(a,b){
+      var at=Date.parse(a.a.startTimeLocal||a.a.startTimeGMT||a.a.startTime||"")||a.date.getTime();
+      var bt=Date.parse(b.a.startTimeLocal||b.a.startTimeGMT||b.a.startTime||"")||b.date.getTime();
+      return bt-at;
+    });
     var cutoff7=new Date(now);cutoff7.setDate(cutoff7.getDate()-6);
     var cutoff28=new Date(now);cutoff28.setDate(cutoff28.getDate()-27);
     var recent=parsed.filter(function(x){return x.date>=cutoff7;}),prior21=parsed.filter(function(x){return x.date<cutoff7&&x.date>=cutoff28;});
