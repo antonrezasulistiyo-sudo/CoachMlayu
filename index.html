@@ -267,7 +267,7 @@ function marathonPlan(){
   ];
   if(race){
    var raceDate=new Date(S.race+"T00:00:00"),raceIndex=(raceDate.getDay()+6)%7;
-   var easyIndexes=[raceIndex-5,raceIndex-4,raceIndex-3].filter(function(x){return x>=0;});
+   var easyIndexes=[];for(var off=5;off>=2&&easyIndexes.length<3;off--){var ix=raceIndex-off;if(ix>=0)easyIndexes.push(ix);}
    var easyDistances=[km[0],km[1],km[2]],easyCount=0,dayNames=["Sen","Sel","Rab","Kam","Jum","Sab","Min"];
    days=days.map(function(d,i){
     if(i===raceIndex)return [dayNames[i],"L","HARI RACE 42.2 km · ikuti strategi pacing dan fueling"];
@@ -309,7 +309,7 @@ function plan(){
 
 var VW=-1;
 function mkPlan(){var c=cfg(),wk=plan(),n=wk.length,t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()-((t.getDay()+6)%7));var st=t.getTime();if(S.blockStart){var bd=new Date(S.blockStart+"T00:00:00");if(!isNaN(bd.getTime())){bd.setDate(bd.getDate()-((bd.getDay()+6)%7));st=bd.getTime()}}else if(S.race){var rd=new Date(S.race+"T00:00:00");if(!isNaN(rd.getTime())){rd.setDate(rd.getDate()-((rd.getDay()+6)%7)-(n-1)*7);st=rd.getTime()}}S.plan={v:4,weeks:wk,start:st,dist:S.dist,goal:S.goal,gp:S.gp,cp:S.cp,inj:S.inj.slice(),easy:PC("easy"),short:!!S.race&&weeksN()<c.mn};save()}
-function frozen(){if(!S.plan||S.plan.v!==4)mkPlan();return S.plan}
+function frozen(){if(!S.plan||S.plan.v!==4){if(S.plan&&S.plan.weeks){S.planArchive=Array.isArray(S.planArchive)?S.planArchive:[];S.planArchive.unshift({savedAt:new Date().toISOString(),plan:S.plan,log:S.log||{}});S.planArchive=S.planArchive.slice(0,5);S.log={};}mkPlan();}return S.plan}
 function curWk(n){if(VW>=0)return Math.min(VW,n-1);var i=Math.floor((Date.now()-frozen().start)/6048e5);return Math.max(0,Math.min(n-1,i))}
 
 var TAG={E:"Easy",Q:"Kualitas",L:"Long run",S:"Strength",R:"Rest"};
@@ -391,10 +391,10 @@ function nextPlannedSession(W,weekIndex,todayIndex){
  return null;
 }
 function viewPlan(){LAST_PLAN_DATE=TD();
- var F=frozen(),pl=F.weeks,c=D[F.dist],i=curWk(pl.length),W=pl[i],pk=Math.max.apply(null,pl.map(function(x){return x.tot})),h="",today0=new Date();today0.setHours(0,0,0,0);var blockDate=S.blockStart?new Date(S.blockStart+"T00:00:00"):null,bridgeActive=!blockDate||isNaN(blockDate.getTime())||today0<blockDate;
+ var F=frozen(),pl=F.weeks,c=D[F.dist],i=curWk(pl.length),W=pl[i],pk=Math.max.apply(null,pl.map(function(x){return x.tot})),h="",weekDateStart=new Date(F.start),weekDateEnd=new Date(F.start),today0=new Date();weekDateStart.setDate(weekDateStart.getDate()+i*7);weekDateEnd.setDate(weekDateStart.getDate()+6);var weekRange=("0"+weekDateStart.getDate()).slice(-2)+"/"+("0"+(weekDateStart.getMonth()+1)).slice(-2)+"–"+("0"+weekDateEnd.getDate()).slice(-2)+"/"+("0"+(weekDateEnd.getMonth()+1)).slice(-2)+"/"+weekDateEnd.getFullYear();today0.setHours(0,0,0,0);var blockDate=S.blockStart?new Date(S.blockStart+"T00:00:00"):null,bridgeActive=!blockDate||isNaN(blockDate.getTime())||today0<blockDate;
  h+="<h1>"+c.n+"</h1><div class='mu'>Target "+esc(F.goal)+" · pace easy "+F.easy+"/km"+(F.cp>0?" · CP "+F.cp+" W":"")+"</div>";
  if(window.EnduranceBridge){h+=window.EnduranceBridge.render({blockStart:S.blockStart,activities:S.garminSnapshot?S.garminSnapshot.activities||[]:[],feedback:S.garminFeedback||{},checkin:Object.assign({},cv(),{rd:S.rd}),recoverySources:S.garminSnapshot?S.garminSnapshot.recoverySources||{}:{},syncedAt:S.garminSnapshot?S.garminSnapshot.syncedAt:null});}
- if(!bridgeActive){h+="<div class='card hero'><div class='wk'><button onclick='mv(-1)' aria-label='Minggu sebelumnya'>‹</button><div style='text-align:center'><h3>Minggu "+W.w+" dari "+pl.length+"</h3><div class='mu'>"+W.ph+(W.rec?" · pekan pemulihan":"")+" · ±"+W.tot.toFixed(0)+" km</div></div><button onclick='mv(1)' aria-label='Minggu berikutnya'>›</button></div><div class='rib'>"+pl.map(function(x,j){return "<button class='"+(x.ph==="Taper"?"tp ":"")+(j===i?"on":"")+"' style='height:"+Math.max(14,x.tot/pk*100)+"%' onclick='gw("+j+")' aria-label='Minggu "+x.w+"'></button>"}).join("")+"</div></div>";
+ if(!bridgeActive){h+="<div class='card hero'><div class='wk'><button onclick='mv(-1)' aria-label='Minggu sebelumnya'>‹</button><div style='text-align:center'><h3>Minggu "+W.w+" dari "+pl.length+"</h3><div class='mu'>"+weekRange+" · "+W.ph+(W.rec?" · pekan pemulihan":"")+" · ±"+W.tot.toFixed(0)+" km</div></div><button onclick='mv(1)' aria-label='Minggu berikutnya'>›</button></div><div class='rib'>"+pl.map(function(x,j){return "<button class='"+(x.ph==="Taper"?"tp ":"")+(j===i?"on":"")+"' style='height:"+Math.max(14,x.tot/pk*100)+"%' onclick='gw("+j+")' aria-label='Minggu "+x.w+"'></button>"}).join("")+"</div></div>";
  var gp=pt(F.gp,c.d),g=pt(F.goal,c.d);
  if(gp&&g&&g<gp*.95)h+="<div class='warn'>Target kamu lebih dari 5% lebih cepat dari prediksi Garmin. Pertimbangkan target yang lebih realistis agar beban latihan tidak berlebihan.</div>";
  if(F.short)h+="<div class='warn'>Waktu menuju race kurang dari ideal ("+c.mn+" minggu). Program dipadatkan, jadi jangan menaikkan volume lebih cepat dari yang tertera.</div>";
@@ -451,7 +451,7 @@ function viewStr(){
  $("v-str").innerHTML=h}
 
 function viewSet(){
- var c=cfg(),h="<h1>Profil</h1><div class='mu'>Program tersimpan di perangkat ini dan tidak berubah sampai kamu menekan Simpan dan buat program.</div>";
+ var c=cfg(),h="<h1>Profil</h1><div class='mu'>Program tersimpan di perangkat ini dan tidak berubah sampai kamu menekan Simpan dan buat program.</div>";if(Array.isArray(S.planArchive)&&S.planArchive.length)h+="<div class='src'>"+S.planArchive.length+" versi program sebelumnya diarsipkan lokal beserta log latihan.</div>";
  h+="<label>Jarak target</label><div class='chips'>"+Object.keys(D).map(function(k){return "<button class='chip"+(S.dist===k?" on":"")+"' onclick=\"sd('"+k+"')\">"+D[k].n+"</button>"}).join("")+"</div>";
  h+="<label>Tanggal race</label><input type='date' id='f-race' value='"+esc(S.race)+"'>";
  h+="<label>Tanggal mulai training block (16 minggu sebelum race)</label><input type='date' id='f-block-start' value='"+esc(S.blockStart||"")+"'><div class='mu'>Untuk marathon, tanggal mulai otomatis diatur ke Senin pada minggu ke-1 (16 minggu kalender termasuk race week). Ubah manual hanya bila perlu. Jika tanggal race belum diisi, biarkan kosong—Endurance Bridge tetap aktif.</div>";
