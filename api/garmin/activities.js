@@ -1,5 +1,6 @@
 // Read-only Garmin activity sync. Personal API key and bearer token stay server-side.
 const BASE = "https://personal.connectapi.garmin.com";
+const { requireAccess } = require("../../lib/garmin-auth");
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -8,6 +9,7 @@ module.exports = async function handler(req, res) {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
+  if (!requireAccess(req, res)) return;
   const key = process.env.GARMIN_PERSONAL_API_KEY;
   if (!key || !key.trim()) {
     return res.status(503).json({ ok: false, error: "GARMIN_PERSONAL_API_KEY tidak terbaca oleh backend." });
