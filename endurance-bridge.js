@@ -168,12 +168,16 @@
         }
       });
       h+="<div class='ex'><b>Frekuensi menu adaptif</b><span>"+(reduceFrequency?"4 sesi lari minggu ini; satu sesi diganti istirahat karena sinyal nyeri/kelelahan/beban.":stop?"Tidak ada sesi lari sampai sinyal membaik.":"Maksimal 5 sesi easy sesuai respons dan beban aktual.")+"</span></div>";
-      var audit=stable.latest;
-      if(audit){
-        var auditText=audit.runs+" lari · "+audit.km.toFixed(1)+" km. "+(audit.ok?"Semua syarat minggu ini lolos.":"Belum lolos: "+audit.blockers.join("; ")+".");
-        h+="<div class='ex'><b>Audit minggu terakhir · mulai "+esc(audit.week)+"</b><span>"+esc(auditText)+"</span></div>";
+      if(activities.length){
+        var audit=stable.latest;
+        if(audit){
+          var auditText=audit.runs+" lari · "+audit.km.toFixed(1)+" km. "+(audit.ok?"Semua syarat minggu ini lolos.":"Belum lolos: "+audit.blockers.join("; ")+".");
+          h+="<div class='ex'><b>Audit minggu terakhir · mulai "+esc(audit.week)+"</b><span>"+esc(auditText)+"</span></div>";
+        }
+        h+="<div class='ex'><b>Progresi terverifikasi · "+stable.stableWeeks+" minggu stabil</b><span>"+(stable.stableWeeks<2?"Belum cukup bukti untuk menaikkan durasi. Dibutuhkan dua minggu kalender lengkap dengan minimal 3 lari/minggu, catatan nyeri saat & setelah untuk setiap lari (≤1/10), minimal 2 Self Evaluation (RPE rata-rata ≤5), feeling tidak lemah, dan volume tidak melonjak >10%.":"Progresi dibatasi maksimal +5% setiap dua minggu stabil, sampai +15%; tetap tanpa sesi kualitas selama fase bridge.")+"</span></div>";
+      }else{
+        h+="<div class='ex'><b>Audit dan progresi</b><span>Belum dapat dihitung karena aktivitas lari Garmin belum tersedia. Tidak ada progresi yang diberikan dari data kosong.</span></div>";
       }
-      h+="<div class='ex'><b>Progresi terverifikasi · "+stable.stableWeeks+" minggu stabil</b><span>"+(stable.stableWeeks<2?"Belum cukup bukti untuk menaikkan durasi. Dibutuhkan dua minggu kalender lengkap dengan minimal 3 lari/minggu, catatan nyeri saat & setelah untuk setiap lari (≤1/10), minimal 2 Self Evaluation (RPE rata-rata ≤5), feeling tidak lemah, dan volume tidak melonjak >10%.":"Progresi dibatasi maksimal +5% setiap dua minggu stabil, sampai +15%; tetap tanpa sesi kualitas selama fase bridge.")+"</span></div>";
       h+="<div class='src'>Panduan intensitas: easy berbasis percakapan dan RPE sekitar 2–4/10. Gunakan zona HR pribadi sebagai batas atas, bukan target pace. Progresi hanya berlaku bila data lengkap; bila ada data nyeri kosong, sistem menahan kenaikan. Bila gejala muncul, turunkan durasi atau istirahat.</div>";
     }else h+="<div class='warn ok'>Fase bridge selesai. Mulai ikuti program utama pada tab Program.</div>";
     if(latest)h+="<div class='src'>Sinyal terakhir yang terbaca: "+esc(String(latest.startTimeLocal||latest.startTimeGMT||"").slice(0,10))+" · RPE "+(rpe===null?"belum tersedia":esc(rpe+"/10"))+" · Feeling "+esc(g.feeling||"belum tersedia")+" · nyeri tertinggi "+(pain===null?"belum diisi":esc(pain+"/10"))+".</div>";
