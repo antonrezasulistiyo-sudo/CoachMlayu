@@ -60,8 +60,7 @@
     var active= start&&daysLeft<=0;
     if(!active){
       h+="<h3 style='margin-top:16px'>Menu 7 hari ke depan</h3>";
-      var todayDay=(today.getDay()+6)%7;
-      var dayMap={0:1,1:2,2:3,3:4,4:5,5:6,6:0};
+      var todayDay=today.getDay();
       schedule.forEach(function(x){
         var offset=(x.day-todayDay+7)%7,d=new Date(today);d.setDate(d.getDate()+offset);
         var dateLabel=String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0");
