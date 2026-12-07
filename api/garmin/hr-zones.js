@@ -1,6 +1,5 @@
 // Fetch the authenticated user's configured Garmin heart-rate zones.
 const BASE = "https://personal.connectapi.garmin.com";
-const { requireAccess } = require("../../lib/garmin-auth");
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -8,7 +7,7 @@ module.exports = async function handler(req, res) {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
-  if (!requireAccess(req, res)) return;
+
   const key = process.env.GARMIN_PERSONAL_API_KEY;
   if (!key || !key.trim()) return res.status(503).json({ ok:false, error:"GARMIN_PERSONAL_API_KEY tidak tersedia di backend." });
   const controller = new AbortController();
