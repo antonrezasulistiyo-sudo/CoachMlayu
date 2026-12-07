@@ -140,7 +140,7 @@ async function syncGarmin(){
   try{var zr=await fetch("/api/garmin/hr-zones",{headers:garminHeaders()});var zj=await zr.json();if(zr.ok&&zj.ok)zoneInfo=zj.zones;else zoneError=zj.error||"Zona HR tidak tersedia";}catch(ze){zoneError="Gagal membaca profil zona HR";}
   var parsedHrZones=zoneInfo?garminRunningZones(zoneInfo):null;if(parsedHrZones)S.garminHrZones=parsedHrZones;
   var rows=j.activities||[];
-  var runs=rows.filter(function(a){var t=a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();return k.indexOf("run")>-1||k.indexOf("trail")>-1||k.indexOf("treadmill")>-1;});
+  var runs=rows.filter(function(a){if(window.EnduranceBridge&&typeof window.EnduranceBridge.isRun==="function")return window.EnduranceBridge.isRun(a);var t=a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();return k.indexOf("run")>-1||k.indexOf("trail")>-1||k.indexOf("treadmill")>-1;});
   // Garmin Personal API exposes activity Self Evaluation through the documented activity detail.
   // Fetch only the six newest runs shown in Workout Feedback to keep API traffic modest.
   var feedbackRuns=runs.slice().sort(function(a,b){return String(b.startTimeLocal||b.startTimeGMT||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||""));}).slice(0,6);
