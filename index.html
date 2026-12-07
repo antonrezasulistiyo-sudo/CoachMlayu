@@ -92,6 +92,35 @@ try{var r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 var G={date:"3 Des 2026",p:{"5":"24:40","10":"52:29","21":"1:58:18","42":"4:20:30"},km:38,long:20,hr:{rest:54,max:194,z:[124,138,152,166,180]},base:{rhr:54,hrv:44},txt:"<b>Ringkasan 12 minggu (10 Sep sampai 3 Des)</b><br>50 lari · 523 km · rata-rata ±42 km per minggu (minggu penuh), puncak 72,8 km<br>Long run latihan terpanjang 30 km (3 Okt), event 41,5 km pada 15 Nov<br>VO2max 48,5, naik ke 49,0 (18–21 Okt), lalu turun ke 47,1<br>Pace easy ±7:18–7:28/km pada HR ±135, sedikit melambat tiap bulan<br>Waktu di zona HR (dari HR rata-rata tiap lari): 22% di bawah 138, 31% di 138–151, 47% di 152–165<br>Zona Garmin: Z1 124, Z2 138, Z3 152, Z4 166, Z5 180 · HR istirahat 54 · HR maks 194<br><br><b>Catatan:</b> long run 21–30 km sebelumnya berjalan di pace ±6:15–6:20 dengan HR 156–161 (zona 3), mendekati pace maraton dan bukan easy. Hampir separuh waktu latihan di zona 3 adalah sinyal risiko kelelahan. Program ini menjaga easy dan long run di bawah HR 152.<br><br><b>Pemulihan (14 malam terakhir)</b><br>Tidur rata-rata 6,3 jam, skor 64, dan 4 dari 14 malam di bawah 6 jam<br>HR istirahat rata-rata 57, naik ke 62 pada 23–24 Nov (tidur 4,5 jam), kini 54<br>HRV turun ke 17 ms sehari setelah event, tidak seimbang 16–26 Nov, kini kembali seimbang di 46 ms<br>Baseline yang dipakai untuk cek harian: HR istirahat 54, HRV 44, tidur 6 jam<br>Training readiness dan training load tidak tersedia dari jam kamu."};
 async function gf(){var el=$("garmin-status");if(!el)return;el.textContent="Menghubungi Garmin…";try{var r=await fetch("/api/garmin/status",{headers:{"Accept":"application/json"}});var j=await r.json();if(!r.ok){var er=new Error(j.error||"Koneksi gagal");er.diagnostic=j.diagnostic;throw er;}el.innerHTML="<b style='color:var(--ok)'>Terhubung ke Garmin</b><br>"+esc(j.message||"API Garmin merespons.")+(j.activityTypesCount!=null?"<br>"+j.activityTypesCount+" jenis aktivitas tersedia.":"");}catch(e){el.innerHTML="<b style='color:var(--st)'>Belum terhubung</b><br>"+esc(e.message)+"<br>"+(e.diagnostic?("Environment: "+esc(e.diagnostic.environment)+"<br>Branch: "+esc(e.diagnostic.branch)+"<br>Deployment: "+esc(e.diagnostic.deploymentHost)+"<br>Variable terbaca: "+(e.diagnostic.variablePresent?"Ya":"Tidak")):"")+"<br>Pastikan environment variable tersedia pada project dan deployment ini.";}}
+function garminDailyCheckin(payload){
+ if(!payload||!payload.sources)return {fetchedAt:new Date().toISOString(),sl:null,slDate:null,rhr:null,rhrDate:null,hrv:null,hrvDate:null,sources:{}};
+ var src=payload.sources;
+ function rows(source,keys){
+  var d=source&&source.data;if(Array.isArray(d))return d;
+  for(var i=0;i<keys.length;i++)if(d&&Array.isArray(d[keys[i]]))return d[keys[i]];
+  if(d&&Array.isArray(d.data))return d.data;return [];
+ }
+ function day(x){return String(x&&(x.calendarDate||x.date||x.startTimeLocal||x.startTimeGMT)||"").slice(0,10);}
+ function latest(list){return list.slice().filter(function(x){return /^\d{4}-\d{2}-\d{2}$/.test(day(x));}).sort(function(a,b){return day(b).localeCompare(day(a));})[0]||null;}
+ function recentDate(x){
+  if(!x)return false;var d=new Date(day(x)+"T12:00:00"),now=new Date();now.setHours(12,0,0,0);
+  var age=(now-d)/86400000;return isFinite(age)&&age>=-0.5&&age<=2.5;
+ }
+ function numeric(x,keys){for(var i=0;i<keys.length;i++){var v=x&&x[keys[i]];if(v!==null&&v!==undefined&&v!==""&&isFinite(Number(v))&&Number(v)>0)return Number(v);}return null;}
+ var sleep=latest(rows(src.sleep,["dailySleepDTO","sleepSummaries"]));
+ var hrv=latest(rows(src.hrv,["hrvSummaries"]));
+ var daily=latest(rows(src.dailySummary,["dailySummaries"]));
+ var sl=sleep&&recentDate(sleep)?numeric(sleep,["sleepTimeSeconds","sleepDurationInSeconds"]):null;
+ var hv=hrv&&recentDate(hrv)?numeric(hrv,["lastNightAvg","lastNightAverage"]):null;
+ var rh=daily&&recentDate(daily)?numeric(daily,["restingHeartRate","restingHeartRateInBeatsPerMinute","restingHR","restingHeartRateValue"]):null;
+ return {
+  fetchedAt:payload.fetchedAt||new Date().toISOString(),
+  sl:sl===null?null:Math.round(sl/3600*10)/10,slDate:sl===null?null:day(sleep),
+  rhr:rh,rhrDate:rh===null?null:day(daily),
+  hrv:hv===null?null:hv,hrvDate:hv===null?null:day(hrv),
+  sources:{sleep:src.sleep&&{ok:!!src.sleep.ok,status:src.sleep.status||null},dailySummary:src.dailySummary&&{ok:!!src.dailySummary.ok,status:src.dailySummary.status||null},hrv:src.hrv&&{ok:!!src.hrv.ok,status:src.hrv.status||null}}
+ };
+}
 async function syncGarmin(){
  var state=$("garmin-sync-state"),box=$("garmin-activities");
  if(!state||!box)return;
@@ -188,7 +217,9 @@ async function syncGarmin(){
       html+="<details class='ex'><summary><b>Data mentah · "+labels[k]+"</b> · "+summary+"</summary><pre style='white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;max-height:260px;overflow:auto'>"+esc(JSON.stringify(rows.slice(-3),null,2)||"Tidak ada data")+"</pre></details>";
     });
   }else html+="<div class='warn'>"+esc(recoveryError||"Data recovery Garmin belum tersedia.")+"</div>";
-  S.garminSnapshot={syncedAt:new Date().toISOString(),activities:runs,recoverySources:recovery&&recovery.sources?recovery.sources:null};save();
+  S.garminSnapshot={syncedAt:new Date().toISOString(),activities:runs,recoverySources:recovery&&recovery.sources?recovery.sources:null};
+  if(recovery&&recovery.sources)S.garminDailyCheckin=garminDailyCheckin(recovery);
+  save();
   html+=window.renderRecoveryIntelligence?window.renderRecoveryIntelligence(recovery,runs,S.rd,S.garminFeedback||{}):"";
   html+=window.WorkoutFeedback?window.WorkoutFeedback.render(runs,S.garminFeedback||{}):"";
   html+="<div class='src'>Skor kualitas tidur, readiness, dan training load fisiologis tidak dihitung tanpa definisi dan validasi yang memadai.</div>";
@@ -424,6 +455,15 @@ function viewPlan(){LAST_PLAN_DATE=TD();
  if(F.inj.length)h+="<div class='warn'>Mode cedera aktif ("+F.inj.map(function(k){return INJ[k].n}).join(", ")+"): volume dikurangi ±15% dan sesi interval diganti tempo ringan. "+F.inj.map(function(k){return INJ[k].run}).join(" ")+"</div>";}
  h+="<h2>Kondisi hari ini</h2><div class='chips'>"+[["g","Segar"],["b","Biasa"],["t","Lelah / nyeri"]].map(function(x){return "<button class='chip"+(S.rd===x[0]?" on":"")+"' onclick=\"S.rd='"+x[0]+"';save();viewPlan()\">"+x[1]+"</button>"}).join("")+"</div>";
  h+="<div class='lgrow'>"+[["sl","Tidur (jam)","0.1","0","16"],["rhr","HR istirahat","1","30","150"],["hrv","HRV semalam","1","0","250"],["painDuring","Nyeri saat lari 0–10","1","0","10"],["painAfter","Nyeri setelah lari 0–10","1","0","10"],["fatigue","Lelah 0–10","1","0","10"],["rpe","RPE manual (cadangan jika Garmin tidak tersedia)","1","0","10"]].map(function(x){var val=(x[0]==="painDuring"||x[0]==="painAfter")?programPainValue(x[0]):(cv()[x[0]]==null?"":cv()[x[0]]);return "<label>"+x[1]+"<input type='number' min='"+x[3]+"' max='"+x[4]+"' step='"+x[2]+"' value='"+(val===""?"":val)+"' onchange='ck(\""+x[0]+"\",this.value)'></label>"}).join("")+"</div>";
+ var gd=S.garminDailyCheckin||{},gAutoAge=gd.fetchedAt?Date.now()-Date.parse(gd.fetchedAt):Infinity;
+ if(gd.fetchedAt&&gAutoAge<72*3600000){
+  var autoLabels=[];
+  if(gd.sl!==null&&gd.sl!==undefined)autoLabels.push("Tidur "+gd.sl+" jam ("+gd.slDate+")");
+  if(gd.rhr!==null&&gd.rhr!==undefined)autoLabels.push("HR istirahat "+gd.rhr+" bpm ("+gd.rhrDate+")");
+  if(gd.hrv!==null&&gd.hrv!==undefined)autoLabels.push("HRV "+gd.hrv+" ms ("+gd.hrvDate+")");
+  if(autoLabels.length)h+="<div class='mu' style='margin-top:6px'>Terisi otomatis dari Garmin: "+autoLabels.map(esc).join(" · ")+". Nilai manual yang kamu ubah tetap diprioritaskan.</div>";
+  else h+="<div class='mu' style='margin-top:6px'>Sinkronisasi Garmin terakhir "+esc(new Date(gd.fetchedAt).toLocaleString("id-ID"))+", tetapi nilai tidur/RHR/HRV terbaru belum tersedia atau tidak berhasil dibaca. Status endpoint: "+["sleep","dailySummary","hrv"].map(function(k){var x=gd.sources&&gd.sources[k];return k+": "+(x?(x.ok?"OK":"tidak tersedia"+(x.status?" (HTTP "+x.status+")":"")):"tidak ada respons");}).join(" · ")+".</div>";
+ }
  var painRef=latestWorkoutPainReference();
  if(painRef)h+="<div class='mu' style='margin-top:6px'>Terisi otomatis dari feedback aktivitas lari terakhir ("+esc(painRef.date)+") berdasarkan ID aktivitas Garmin. Kedua nilai tetap terpisah; sesuaikan masing-masing kolom bila kondisi hari ini berbeda.</div>";
  if(!S.garminSnapshot){
@@ -443,7 +483,13 @@ function viewPlan(){LAST_PLAN_DATE=TD();
 function mv(n){var l=frozen().weeks.length;VW=Math.max(0,Math.min(l-1,curWk(l)+n));viewPlan();window.scrollTo(0,0)}
 function gw(j){VW=j;viewPlan();window.scrollTo(0,0)}
 function TD(){var d=new Date();return String(d.getFullYear())+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-function cv(){return S.ck&&S.ck.d===TD()?S.ck:{}}
+function cv(){
+ var manual=S.ck&&S.ck.d===TD()?S.ck:{},auto=S.garminDailyCheckin||{},out={};
+ if(auto.fetchedAt&&Date.now()-Date.parse(auto.fetchedAt)<72*3600000){
+  ["sl","rhr","hrv"].forEach(function(k){if(auto[k]!==null&&auto[k]!==undefined&&auto[k]!=="" )out[k]=auto[k];});
+ }
+ return Object.assign(out,manual);
+}
 function latestWorkoutActivityReference(){
  var acts=S.garminSnapshot&&Array.isArray(S.garminSnapshot.activities)?S.garminSnapshot.activities:[];
  var sorted=acts.slice().filter(function(a){var t=a&&a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();return k.indexOf("run")>=0||k.indexOf("trail")>=0||k.indexOf("treadmill")>=0;}).sort(function(a,b){return String(b.startTimeLocal||b.startTimeGMT||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||""));});
