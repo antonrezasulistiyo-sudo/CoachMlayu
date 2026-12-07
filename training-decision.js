@@ -140,7 +140,7 @@
       h+="<div class='ex'><b>RPE Garmin · "+esc(rpeText)+"</b><span>Feeling Garmin · "+feelText+"</span></div>";
       if(!g.available)h+="<div class='mu'>Detail Self Evaluation belum berhasil dibaca. Coba sinkronkan lagi.</div>";
       else if(!g.evaluated)h+="<div class='mu'>Belum ada Self Evaluation untuk aktivitas ini. Pastikan Self Evaluation di jam diatur ke Always.</div>";
-      h+="<div class='lgrow'><label>Nyeri saat lari 0–10<input type='number' min='0' max='10' step='1' value='"+esc(v.painDuring==null?"":v.painDuring)+"' onchange='saveWorkoutFeedback("+JSON.stringify(id)+',"painDuring",this.value)'></label><label>Nyeri setelah lari 0–10<input type='number' min='0' max='10' step='1' value='"+esc(v.painAfter==null?"":v.painAfter)+"' onchange='saveWorkoutFeedback("+JSON.stringify(id)+',"painAfter",this.value)'></label></div></div>";
+      h+="<div class='lgrow'><label>Nyeri saat lari 0–10<input type='number' min='0' max='10' step='1' value='"+esc(v.painDuring==null?"":v.painDuring)+"' onchange='saveWorkoutFeedback("+JSON.stringify(id)+",\"painDuring\",this.value)'></label><label>Nyeri setelah lari 0–10<input type='number' min='0' max='10' step='1' value='"+esc(v.painAfter==null?"":v.painAfter)+"' onchange='saveWorkoutFeedback("+JSON.stringify(id)+",\"painAfter\",this.value)'></label></div></div>";
     });
     return h;
   }
