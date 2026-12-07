@@ -4,10 +4,14 @@
   function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
   function render(activities,records){
     var all=Array.isArray(activities)?activities:[];
-    var runs=all.filter(function(a){
-      var t=a&&a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();
-      return k.indexOf("run")>=0||k.indexOf("trail")>=0||k.indexOf("treadmill")>=0;
-    }).slice().sort(function(a,b){
+    function isRun(a){
+      if(w.EnduranceBridge&&typeof w.EnduranceBridge.isRun==="function")return w.EnduranceBridge.isRun(a);
+      var types=[a&&a.activityType,a&&a.activityTypeDTO,a&&a.activityTypeDto,a&&a.sportTypeDTO],keys=[];
+      types.forEach(function(t){if(typeof t==="string")keys.push(t);else if(t&&typeof t==="object")keys.push(t.typeKey,t.typeName,t.sportType,t.name);});
+      keys.push(a&&a.activityTypeKey,a&&a.sportTypeKey,a&&a.sportType);
+      return keys.some(function(v){return /run|trail|treadmill/i.test(String(v||""));});
+    }
+    var runs=all.filter(isRun).slice().sort(function(a,b){
       return String(b.startTimeLocal||b.startTimeGMT||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||""));
     }).slice(0,8);
     records=records||{};
