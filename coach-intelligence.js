@@ -26,7 +26,9 @@
     var priorCut=new Date(today);priorCut.setDate(priorCut.getDate()-27);
     function dated(list,mapper){return list.map(function(x){return {date:parseDay(x.calendarDate||x.date||x.startTimeLocal||x.startTimeGMT),value:mapper(x)};}).filter(function(x){return x.date&&x.value!=null&&isFinite(x.value)&&x.date<=today;});}
     var h=dated(rows(sources.hrv,"hrvSummaries"),function(x){return num(x,["lastNightAvg","lastNightAverage"]);});
-    var sl=dated(rows(sources.sleep,"dailySleepDTO").concat(rows(sources.sleep,"sleepSummaries")),function(x){var v=num(x,["sleepTimeSeconds"]);return v==null?null:v/3600;});
+    var sleepRows=rows(sources.sleep,"dailySleepDTO");
+    if(!sleepRows.length)sleepRows=rows(sources.sleep,"sleepSummaries");
+    var sl=dated(sleepRows,function(x){var v=num(x,["sleepTimeSeconds"]);return v==null?null:v/3600;});
     var rh=dated(rows(sources.dailySummary,"dailySummaries"),function(x){return num(x,["restingHeartRate","restingHeartRateInBeatsPerMinute","restingHR"]);});
     function split(a){return {recent:a.filter(function(x){return x.date>=recentCut;}).map(function(x){return x.value;}),prior:a.filter(function(x){return x.date<recentCut&&x.date>=priorCut;}).map(function(x){return x.value;})};}
     var hp=split(h),sp=split(sl),rp=split(rh);
