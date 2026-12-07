@@ -51,6 +51,20 @@
     }
     return {stableWeeks:stable,review:review,latest:review[0]||null};
   }
+  function completedWeekLoad(activities,today){
+    var end=mondayOf(today),start=new Date(end);start.setDate(start.getDate()-7);
+    var priorStart=new Date(start);priorStart.setDate(priorStart.getDate()-21);
+    var current={runs:0,km:0,minutes:0},prior={runs:0,km:0,minutes:0};
+    (activities||[]).filter(isRun).forEach(function(a){
+      var d=dateOf(a);if(!d)return;
+      var km=(Number(a.distance)||0)/1000;
+      var seconds=Number(a.duration||a.elapsedDuration||0);
+      var target=d>=start&&d<end?current:d>=priorStart&&d<start?prior:null;
+      if(target){target.runs++;target.km+=km;if(isFinite(seconds)&&seconds>0)target.minutes+=seconds/60;}
+    });
+    var priorWeeklyKm=prior.km/3,ratio=priorWeeklyKm>0?current.km/priorWeeklyKm:null;
+    return {weekStart:dayKey(start),runs:current.runs,km:current.km,minutes:current.minutes,priorRuns:prior.runs,priorKm:prior.km,priorWeeklyKm:priorWeeklyKm,ratio:ratio};
+  }
   function render(data){
     data=data||{};
     var today=new Date();today.setHours(0,0,0,0);
@@ -65,6 +79,7 @@
     var modify=!stop&&((pain!==null&&pain>=2)||(fatigue!==null&&fatigue>=6)||(sleep!==null&&sleep>0&&sleep<5.5)||(rpe!==null&&rpe>=8)||weak||(coach&&coach.action==="MODIFY"));
     var nearStart=daysLeft!==null&&daysLeft>=0&&daysLeft<=7;
     var stable=stableWeekReview(activities,feedback,today);
+    var load=completedWeekLoad(activities,today),loadHigh=load.ratio!==null&&load.ratio>1.10;
     var progressionSteps=stop||modify?0:Math.min(3,Math.floor(stable.stableWeeks/2));
     var progressionPct=progressionSteps*5;
     var mode=stop?"REST":modify?"MODIFY":"MAINTAIN";
@@ -87,10 +102,16 @@
       {day:0,name:"Minggu",type:"LONG EASY",mins:85,desc:"Long run easy, jaga HR dan effort tetap terkendali"}
     ];
     if(progressionPct&&!modify&&!stop)schedule.forEach(function(x){if(x.mins>0)x.mins=Math.round(x.mins*(1+progressionPct/100));});
+    if(loadHigh&&!stop)schedule.forEach(function(x){if(x.mins>0)x.mins=Math.round(x.mins*.90);});
     if(modify){
       schedule.forEach(function(x){if(x.mins>0)x.mins=Math.round(x.mins*.75);});
-      var sun=schedule.filter(function(x){return x.day===0;})[0];sun.mins=Math.min(sun.mins,60);sun.desc="Long easy dipangkas; hanya bila nyeri tidak meningkat dan pemanasan nyaman";
+      var sun=schedule.filter(function(x){return x.day===0;})[0];sun.mins=Math.min(sun.mins,loadHigh?55:60);sun.desc="Long easy dipangkas; hanya bila nyeri tidak meningkat dan pemanasan nyaman";
       schedule.filter(function(x){return x.day===4;})[0].desc="Easy pendek + Strength B hanya bila kaki nyaman; tanpa strides";
+    }
+    var reduceFrequency=modify&&((pain!==null&&pain>=2)||(fatigue!==null&&fatigue>=6)||loadHigh);
+    if(reduceFrequency){
+      var thu=schedule.filter(function(x){return x.day===4;})[0];
+      thu.type="REST / MOBILITY";thu.mins=0;thu.desc="Satu hari tanpa lari untuk menurunkan beban; mobilitas ringan hanya bila nyaman.";
     }
     if(stop){
       schedule.forEach(function(x){if(x.mins>0){x.type="REST / WALK";x.mins=0;x.desc="Tidak berlari. Istirahat; jalan 10–20 menit hanya bila bebas nyeri dan berjalan normal."; }});
@@ -103,6 +124,7 @@
     else h+="<div class='ex'><b>Tanggal mulai training block belum diisi</b><span>Menu endurance ini tetap aktif sampai tanggal mulai ditentukan di tab Profil.</span></div>";
     var active=start&&daysLeft<=0;
     if(!active){
+      h+="<div class='ex'><b>Beban aktual · minggu lengkap "+esc(load.weekStart)+"</b><span>"+load.runs+" lari · "+load.km.toFixed(1)+" km"+(load.priorWeeklyKm>0?" · pembanding 3 minggu "+load.priorWeeklyKm.toFixed(1)+" km/minggu · rasio "+load.ratio.toFixed(2)+"×":" · data pembanding belum cukup")+". "+(loadHigh?"Beban naik >10%; menu dipangkas.":"Tidak terdeteksi lonjakan >10% dari pembanding.")+"</span></div>";
       h+="<h3 style='margin-top:16px'>Menu 7 hari ke depan</h3>";
       var todayDay=today.getDay();
       schedule.forEach(function(x){
@@ -111,6 +133,7 @@
         var detail=x.mins>0?(x.mins+" menit · "+x.desc):x.desc;
         h+="<div class='ex'><b>"+esc(x.name)+" · "+dateLabel+" · "+esc(x.type)+"</b><span>"+esc(detail)+"</span></div>";
       });
+      h+="<div class='ex'><b>Frekuensi menu adaptif</b><span>"+(reduceFrequency?"4 sesi lari minggu ini; satu sesi diganti istirahat karena sinyal nyeri/kelelahan/beban.":stop?"Tidak ada sesi lari sampai sinyal membaik.":"Maksimal 5 sesi easy sesuai respons dan beban aktual.")+"</span></div>";
       var audit=stable.latest;
       if(audit){
         var auditText=audit.runs+" lari · "+audit.km.toFixed(1)+" km. "+(audit.ok?"Semua syarat minggu ini lolos.":"Belum lolos: "+audit.blockers.join("; ")+".");
