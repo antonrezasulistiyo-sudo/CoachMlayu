@@ -1,11 +1,10 @@
 // Read-only Garmin recovery data. Uses documented Garmin Personal API endpoints.
 const BASE="https://personal.connectapi.garmin.com";
-const { requireAccess } = require("../../lib/garmin-auth");
 module.exports=async function handler(req,res){
   res.setHeader("Cache-Control","no-store");
   res.setHeader("Content-Type","application/json; charset=utf-8");
   if(req.method!=="GET"){res.setHeader("Allow","GET");return res.status(405).json({ok:false,error:"Method not allowed"});}
-  if(!requireAccess(req,res))return;
+
   const key=process.env.GARMIN_PERSONAL_API_KEY;
   if(!key||!key.trim())return res.status(503).json({ok:false,error:"GARMIN_PERSONAL_API_KEY tidak tersedia di backend."});
   const raw=Number(req.query.days||28),days=Number.isFinite(raw)?Math.max(7,Math.min(42,Math.floor(raw))):28;
