@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0d1117">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Run Plan</title>
+<title>CoachMlayu · Running Coach</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -85,13 +85,18 @@ button,input,summary{touch-action:manipulation}
 <script src="endurance-bridge.js"></script>
 <script>
 var KEY="rp_v1";
+var ACCESS_CODE="";
+try{ACCESS_CODE=sessionStorage.getItem("coachmlayu_access_code")||"";}catch(e){}
 var LAST_PLAN_DATE="";
 var D={"5":{n:"5K",d:5,def:10,mn:8,mx:12,pk:[30,50],cap:12,tp:1,g:"25:00"},"10":{n:"10K",d:10,def:12,mn:8,mx:14,pk:[35,60],cap:16,tp:1,g:"52:00"},"21":{n:"Half Marathon",d:21.0975,def:14,mn:10,mx:18,pk:[40,75],cap:24,tp:2,g:"1:55"},"42":{n:"Marathon",d:42.195,def:16,mn:16,mx:16,pk:[48,70],cap:28,tp:3,g:"4:15"},"50":{n:"Ultra 50K",d:50,def:20,mn:16,mx:26,pk:[60,110],cap:38,tp:3,g:"6:30"}};
 var S={dist:"42",race:"",blockStart:"",goal:"4:15",gp:"",km:30,long:14,cp:0,inj:[],wk:-1,sess:"A",rd:"b"};
 try{var r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 var G={date:"3 Des 2026",p:{"5":"24:40","10":"52:29","21":"1:58:18","42":"4:20:30"},km:38,long:20,hr:{rest:54,max:194,z:[124,138,152,166,180]},base:{rhr:54,hrv:44},txt:"<b>Ringkasan 12 minggu (10 Sep sampai 3 Des)</b><br>50 lari · 523 km · rata-rata ±42 km per minggu (minggu penuh), puncak 72,8 km<br>Long run latihan terpanjang 30 km (3 Okt), event 41,5 km pada 15 Nov<br>VO2max 48,5, naik ke 49,0 (18–21 Okt), lalu turun ke 47,1<br>Pace easy ±7:18–7:28/km pada HR ±135, sedikit melambat tiap bulan<br>Waktu di zona HR (dari HR rata-rata tiap lari): 22% di bawah 138, 31% di 138–151, 47% di 152–165<br>Zona Garmin: Z1 124, Z2 138, Z3 152, Z4 166, Z5 180 · HR istirahat 54 · HR maks 194<br><br><b>Catatan:</b> long run 21–30 km sebelumnya berjalan di pace ±6:15–6:20 dengan HR 156–161 (zona 3), mendekati pace maraton dan bukan easy. Hampir separuh waktu latihan di zona 3 adalah sinyal risiko kelelahan. Program ini menjaga easy dan long run di bawah HR 152.<br><br><b>Pemulihan (14 malam terakhir)</b><br>Tidur rata-rata 6,3 jam, skor 64, dan 4 dari 14 malam di bawah 6 jam<br>HR istirahat rata-rata 57, naik ke 62 pada 23–24 Nov (tidur 4,5 jam), kini 54<br>HRV turun ke 17 ms sehari setelah event, tidak seimbang 16–26 Nov, kini kembali seimbang di 46 ms<br>Baseline yang dipakai untuk cek harian: HR istirahat 54, HRV 44, tidur 6 jam<br>Training readiness dan training load tidak tersedia dari jam kamu."};
-async function gf(){var el=$("garmin-status");if(!el)return;el.textContent="Menghubungi Garmin…";try{var r=await fetch("/api/garmin/status",{headers:{"Accept":"application/json"}});var j=await r.json();if(!r.ok){var er=new Error(j.error||"Koneksi gagal");er.diagnostic=j.diagnostic;throw er;}el.innerHTML="<b style='color:var(--ok)'>Terhubung ke Garmin</b><br>"+esc(j.message||"API Garmin merespons.")+(j.activityTypesCount!=null?"<br>"+j.activityTypesCount+" jenis aktivitas tersedia.":"");}catch(e){el.innerHTML="<b style='color:var(--st)'>Belum terhubung</b><br>"+esc(e.message)+"<br>"+(e.diagnostic?("Environment: "+esc(e.diagnostic.environment)+"<br>Branch: "+esc(e.diagnostic.branch)+"<br>Deployment: "+esc(e.diagnostic.deploymentHost)+"<br>Variable terbaca: "+(e.diagnostic.variablePresent?"Ya":"Tidak")):"")+"<br>Pastikan environment variable tersedia pada project dan deployment ini.";}}
+function garminHeaders(){var h={"Accept":"application/json"};if(ACCESS_CODE)h.Authorization="Bearer "+ACCESS_CODE;return h;}
+function saveGarminAccessCode(){var el=$("garmin-access-code"),status=$("garmin-access-state"),v=el?String(el.value||"").trim():"";if(v.length<20){if(status)status.textContent="Kode akses minimal 20 karakter. Periksa kembali.";return;}ACCESS_CODE=v;try{sessionStorage.setItem("coachmlayu_access_code",v);}catch(e){}if(el)el.value="";if(status)status.textContent="Kode akses tersimpan untuk sesi browser ini. Sekarang tekan Uji koneksi Garmin."}
+function clearGarminAccessCode(){ACCESS_CODE="";try{sessionStorage.removeItem("coachmlayu_access_code");}catch(e){}var status=$("garmin-access-state");if(status)status.textContent="Kode akses dihapus dari sesi browser ini."}
+async function gf(){var el=$("garmin-status");if(!el)return;el.textContent="Menghubungi Garmin…";try{var r=await fetch("/api/garmin/status",{headers:garminHeaders()});var j=await r.json();if(!r.ok){var er=new Error(j.error||"Koneksi gagal");er.diagnostic=j.diagnostic;throw er;}el.innerHTML="<b style='color:var(--ok)'>Terhubung ke Garmin</b><br>"+esc(j.message||"API Garmin merespons.")+(j.activityTypesCount!=null?"<br>"+j.activityTypesCount+" jenis aktivitas tersedia.":"");}catch(e){el.innerHTML="<b style='color:var(--st)'>Belum terhubung</b><br>"+esc(e.message)+"<br>"+(e.diagnostic?("Environment: "+esc(e.diagnostic.environment)+"<br>Branch: "+esc(e.diagnostic.branch)+"<br>Deployment: "+esc(e.diagnostic.deploymentHost)+"<br>Variable terbaca: "+(e.diagnostic.variablePresent?"Ya":"Tidak")):"")+"<br>Pastikan environment variable tersedia pada project dan deployment ini.";}}
 function garminDailyCheckin(payload){
  if(!payload||!payload.sources)return {fetchedAt:new Date().toISOString(),sl:null,slDate:null,rhr:null,rhrDate:null,hrv:null,hrvDate:null,sources:{}};
  var src=payload.sources;
@@ -128,10 +133,10 @@ async function syncGarmin(){
  if(!state||!box)return;
  state.textContent="Mengambil data…";box.textContent="Menghubungi Garmin Personal API…";
  try{
-  var r=await fetch("/api/garmin/activities?days=90&limit=100",{headers:{"Accept":"application/json"}});
+  var r=await fetch("/api/garmin/activities?days=90&limit=100",{headers:garminHeaders()});
   var j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||"Sinkronisasi gagal");
   var zoneInfo=null,zoneError=null;
-  try{var zr=await fetch("/api/garmin/hr-zones",{headers:{"Accept":"application/json"}});var zj=await zr.json();if(zr.ok&&zj.ok)zoneInfo=zj.zones;else zoneError=zj.error||"Zona HR tidak tersedia";}catch(ze){zoneError="Gagal membaca profil zona HR";}
+  try{var zr=await fetch("/api/garmin/hr-zones",{headers:garminHeaders()});var zj=await zr.json();if(zr.ok&&zj.ok)zoneInfo=zj.zones;else zoneError=zj.error||"Zona HR tidak tersedia";}catch(ze){zoneError="Gagal membaca profil zona HR";}
   var rows=j.activities||[];
   var runs=rows.filter(function(a){var t=a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();return k.indexOf("run")>-1||k.indexOf("trail")>-1||k.indexOf("treadmill")>-1;});
   // Garmin Personal API exposes activity Self Evaluation through the documented activity detail.
@@ -141,7 +146,7 @@ async function syncGarmin(){
    try{
     var ids=feedbackRuns.map(function(a){return String(a.activityId||a.activityIdPk||a.id||"");}).filter(function(x){return /^\d{1,20}$/.test(x);});
     if(ids.length){
-     var fr=await fetch("/api/garmin/activity-feedback?ids="+encodeURIComponent(ids.join(",")),{headers:{"Accept":"application/json"}});
+     var fr=await fetch("/api/garmin/activity-feedback?ids="+encodeURIComponent(ids.join(",")),{headers:garminHeaders()});
      var fj=await fr.json();
      if(fr.ok&&fj.ok)feedbackRuns.forEach(function(a){var id=String(a.activityId||a.activityIdPk||a.id||"");a.garminSelfEvaluation=fj.details&&fj.details[id]?fj.details[id]:{available:false};});
      else feedbackRuns.forEach(function(a){a.garminSelfEvaluation={available:false};});
@@ -195,7 +200,7 @@ async function syncGarmin(){
   html+="<h3 style='margin-top:18px'>Distribusi waktu zona HR</h3><div class='warn'>Belum tersedia melalui Garmin Personal API yang digunakan. Percobaan endpoint per aktivitas menghasilkan HTTP 404 pada seluruh 12 sampel. Permintaan ini dinonaktifkan agar dashboard tidak mengulang panggilan yang gagal. Profil batas zona HR Garmin tetap ditampilkan sebagai referensi, bukan distribusi waktu latihan.</div>";
   html+="<h3 style='margin-top:18px'>Recovery Garmin · 28 hari</h3>";
   var recovery=null,recoveryError=null;
-  try{var rec=await fetch("/api/garmin/recovery?days=28",{headers:{"Accept":"application/json"}});var recj=await rec.json();if(rec.ok&&recj.ok)recovery=recj;else recoveryError=recj.error||"Data recovery tidak tersedia";}catch(re){recoveryError="Gagal mengambil data recovery Garmin";}
+  try{var rec=await fetch("/api/garmin/recovery?days=28",{headers:garminHeaders()});var recj=await rec.json();if(rec.ok&&recj.ok)recovery=recj;else recoveryError=recj.error||"Data recovery tidak tersedia";}catch(re){recoveryError="Gagal mengambil data recovery Garmin";}
   if(recovery){
     function rowsOf(d,key){if(Array.isArray(d))return d;if(d&&Array.isArray(d[key]))return d[key];if(d&&Array.isArray(d.data))return d.data;return [];}
     function latest(list,key){return list.slice().sort(function(a,b){return String(b[key]||"").localeCompare(String(a[key]||""));})[0]||null;}
