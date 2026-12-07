@@ -18,8 +18,9 @@
     var pains=[val(check.pain),val(check.painDuring),val(check.painAfter),val(f.painDuring),val(f.painAfter)].filter(function(x){return x!==null;});
     var pain=pains.length?Math.max.apply(null,pains):null,fatigue=val(check.fatigue),sleep=val(check.sl),rpe=g.available&&g.evaluated?val(g.rpe):null;
     var weak=g.available&&g.evaluated&&/^(sangat lemah|lemah)$/i.test(String(g.feeling||""));
-    var stop=(pain!==null&&pain>=4)||(fatigue!==null&&fatigue>=8);
-    var modify=!stop&&((pain!==null&&pain>=2)||(fatigue!==null&&fatigue>=6)||(sleep!==null&&sleep>0&&sleep<5.5)||(rpe!==null&&rpe>=8)||weak);
+    var coach=global.CoachIntelligence&&typeof global.CoachIntelligence.analyze==="function"?global.CoachIntelligence.analyze({activities:activities,feedback:feedback,checkin:check,recoverySources:data.recoverySources||{},syncedAt:data.syncedAt||null}):null;
+    var stop=(pain!==null&&pain>=4)||(fatigue!==null&&fatigue>=8)||(coach&&coach.action==="REST");
+    var modify=!stop&&((pain!==null&&pain>=2)||(fatigue!==null&&fatigue>=6)||(sleep!==null&&sleep>0&&sleep<5.5)||(rpe!==null&&rpe>=8)||weak||(coach&&coach.action==="MODIFY"));
     var nearStart=daysLeft!==null&&daysLeft>=0&&daysLeft<=7;
     var mode=stop?"REST":modify?"MODIFY":"MAINTAIN";
     var title=stop?"Tunda lari sementara":modify?"Endurance ringan · turunkan durasi":"Endurance maintenance · pertahankan konsistensi";
@@ -67,7 +68,7 @@
         var detail=x.mins>0?(x.mins+" menit · "+x.desc):x.desc;
         h+="<div class='ex'><b>"+esc(x.name)+" · "+dateLabel+" · "+esc(x.type)+"</b><span>"+esc(detail)+"</span></div>";
       });
-      h+="<div class='src'>Panduan intensitas: easy berbasis percakapan dan RPE sekitar 2–4/10. HR easy/long run mengikuti zona pribadi Garmin yang sudah tersimpan; jangan memaksa pace. Bila dua minggu berturut-turut stabil tanpa nyeri dan respons latihan baik, durasi dapat dinaikkan sedikit—bukan otomatis.</div>";
+      h+="<div class='src'>Panduan intensitas: easy berbasis percakapan dan RPE sekitar 2–4/10. Adaptasi memakai check-in, nyeri per aktivitas, RPE/Feeling Garmin, serta tren tidur, HRV, Resting HR, dan beban bila sampelnya cukup. HR easy/long run mengikuti zona pribadi Garmin; jangan memaksa pace. Bila dua minggu berturut-turut stabil tanpa nyeri dan respons latihan baik, durasi dapat dinaikkan sedikit—bukan otomatis.</div>";
     }else{
       h+="<div class='warn ok'>Fase bridge selesai. Mulai ikuti program utama pada tab Program.</div>";
     }
