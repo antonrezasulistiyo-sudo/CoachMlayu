@@ -62,6 +62,7 @@ a{color:var(--ac)}
 <script src="endurance-bridge.js"></script>
 <script>
 var KEY="rp_v1";
+var LAST_PLAN_DATE="";
 var D={"5":{n:"5K",d:5,def:10,mn:8,mx:12,pk:[30,50],cap:12,tp:1,g:"25:00"},"10":{n:"10K",d:10,def:12,mn:8,mx:14,pk:[35,60],cap:16,tp:1,g:"52:00"},"21":{n:"Half Marathon",d:21.0975,def:14,mn:10,mx:18,pk:[40,75],cap:24,tp:2,g:"1:55"},"42":{n:"Marathon",d:42.195,def:18,mn:14,mx:22,pk:[50,95],cap:32,tp:3,g:"4:15"},"50":{n:"Ultra 50K",d:50,def:20,mn:16,mx:26,pk:[60,110],cap:38,tp:3,g:"6:30"}};
 var S={dist:"42",race:"",blockStart:"",goal:"4:15",gp:"",km:30,long:14,cp:0,inj:[],wk:-1,sess:"A",rd:"b"};
 try{var r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
@@ -320,7 +321,7 @@ function nextPlannedSession(W,weekIndex,todayIndex){
  }
  return null;
 }
-function viewPlan(){
+function viewPlan(){LAST_PLAN_DATE=TD();
  var F=frozen(),pl=F.weeks,c=D[F.dist],i=curWk(pl.length),W=pl[i],pk=Math.max.apply(null,pl.map(function(x){return x.tot})),h="",today0=new Date();today0.setHours(0,0,0,0);var blockDate=S.blockStart?new Date(S.blockStart+"T00:00:00"):null,bridgeActive=!blockDate||isNaN(blockDate.getTime())||today0<blockDate;
  h+="<h1>"+c.n+"</h1><div class='mu'>Target "+esc(F.goal)+" · pace easy "+F.easy+"/km"+(F.cp>0?" · CP "+F.cp+" W":"")+"</div>";
  if(window.EnduranceBridge){h+=window.EnduranceBridge.render({blockStart:S.blockStart,activities:S.garminSnapshot?S.garminSnapshot.activities||[]:[],feedback:S.garminFeedback||{},checkin:Object.assign({},cv(),{rd:S.rd}),recoverySources:S.garminSnapshot?S.garminSnapshot.recoverySources||{}:{},syncedAt:S.garminSnapshot?S.garminSnapshot.syncedAt:null});}
@@ -404,6 +405,9 @@ function show(v){["plan","str","race","set"].forEach(function(x){$("v-"+x).class
  ({plan:viewPlan,str:viewStr,race:viewRace,set:viewSet})[v]();window.scrollTo(0,0)}
 document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){if(!$("v-set").classList.contains("hide"))try{rd();save()}catch(e){}show(b.dataset.v)}});
 show("plan");
+function refreshPlanForNewDay(){var now=TD();if(now!==LAST_PLAN_DATE){LAST_PLAN_DATE=now;if($("v-plan")&&!$("v-plan").classList.contains("hide"))viewPlan();}}
+document.addEventListener("visibilitychange",function(){if(!document.hidden)refreshPlanForNewDay();});
+window.addEventListener("focus",refreshPlanForNewDay);
 if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js")});
 </script>
 </body>
