@@ -21,6 +21,7 @@ function createApp(){
   localStorage:storage,
   sessionStorage:{getItem:()=>null,setItem:()=>{},removeItem:()=>{}},
   navigator:{},
+  addEventListener:()=>{},
   console:{error:()=>{}},
   alert:message=>alerts.push(String(message)),
   confirm:()=>true
