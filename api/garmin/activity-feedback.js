@@ -1,7 +1,6 @@
 // Read Garmin's saved activity self-evaluation (read-only).
 // The Personal API key and bearer token never leave this serverless function.
 const BASE = "https://personal.connectapi.garmin.com";
-const { requireAccess } = require("../../lib/garmin-auth");
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -10,7 +9,7 @@ module.exports = async function handler(req, res) {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
-  if (!requireAccess(req, res)) return;
+
   const key = process.env.GARMIN_PERSONAL_API_KEY;
   if (!key || !key.trim()) {
     return res.status(503).json({ ok: false, error: "GARMIN_PERSONAL_API_KEY tidak tersedia di backend." });
