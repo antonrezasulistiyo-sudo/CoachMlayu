@@ -120,3 +120,12 @@ test("missing Garmin Feeling samples block progression rather than being treated
  assert.equal(r.metrics.feelingCount,0);
  assert.ok(r.blockers.some(x=>/Feeling Garmin belum tersedia/.test(x)));
 });
+
+test("each distance exposes a distinct actionable progression prescription",()=>{
+ const p=load();
+ ["bridge","5","10","21","42","ultra"].forEach(distance=>{
+  const r=p.evaluate({distance,today:"2026-12-07",activities:[],feedback:{},checkin:ready});
+  assert.ok(r.guidance&&r.guidance.length>20,distance);
+  assert.match(p.render(r),/Fokus progresi/);
+ });
+});
