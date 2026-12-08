@@ -14,7 +14,8 @@
   var s=Math.round(sec);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
  }
  function range(anchor,fast,slow){
-  var base=seconds(anchor);return base==null?"":paceText(base+fast)+"–"+paceText(base+slow)+"/km";
+  var parts=String(anchor||"").split(/[–-]/),lo=seconds(parts[0]),hi=parts.length>1?seconds(parts[1]):lo;
+  return lo==null||hi==null?"":paceText(lo+fast)+"–"+paceText(hi+slow)+"/km";
  }
  function zoneFloors(zones){
   var f=Array.isArray(zones)?zones:zones&&Array.isArray(zones.floors)?zones.floors:null;
