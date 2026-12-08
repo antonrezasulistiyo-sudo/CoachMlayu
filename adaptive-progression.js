@@ -5,12 +5,12 @@
 (function(global){
  "use strict";
  var PROFILES={
-  bridge:{label:"Endurance Bridge",focus:"aerobic consistency",axis:"easy-duration",step:5,maxStep:15},
-  "5":{label:"5K",focus:"speed economy and aerobic support",axis:"quality-dose-or-volume",step:3,maxStep:5},
-  "10":{label:"10K",focus:"threshold durability and aerobic support",axis:"threshold-dose-or-volume",step:4,maxStep:6},
-  "21":{label:"Half Marathon",focus:"threshold and long-run durability",axis:"long-run-or-volume",step:5,maxStep:8},
-  "42":{label:"Marathon",focus:"weekly volume and marathon-specific durability",axis:"long-run-or-volume",step:5,maxStep:8},
-  ultra:{label:"Ultra",focus:"time-on-feet, terrain and elevation tolerance",axis:"time-on-feet-or-elevation",step:5,maxStep:8}
+  bridge:{label:"Endurance Bridge",focus:"aerobic consistency",axis:"easy-duration",guidance:"Tambah durasi easy total sedikit; jangan menambah intensitas.",step:5,maxStep:15},
+  "5":{label:"5K",focus:"speed economy and aerobic support",axis:"quality-dose-or-volume",guidance:"Pilih satu: tambah satu repetisi kecil atau 2–3 menit pada sesi kualitas, atau sedikit volume easy; jangan keduanya.",step:3,maxStep:5},
+  "10":{label:"10K",focus:"threshold durability and aerobic support",axis:"threshold-dose-or-volume",guidance:"Pilih satu: tambah 3–5 menit threshold atau sedikit volume easy; jangan keduanya.",step:4,maxStep:6},
+  "21":{label:"Half Marathon",focus:"threshold and long-run durability",axis:"long-run-or-volume",guidance:"Pilih satu: tambah 5–10 menit long run atau sedikit volume easy; jangan keduanya.",step:5,maxStep:8},
+  "42":{label:"Marathon",focus:"weekly volume and marathon-specific durability",axis:"long-run-or-volume",guidance:"Pilih satu: tambah 5–10 menit long run atau volume mingguan; hormati batas long run, recovery week, dan taper.",step:5,maxStep:8},
+  ultra:{label:"Ultra",focus:"time-on-feet, terrain and elevation tolerance",axis:"time-on-feet-or-elevation",guidance:"Pilih satu: tambah 5–10 menit time-on-feet atau elevasi rute; back-to-back hanya setelah recovery terbukti.",step:5,maxStep:8}
  };
  function num(v){return v===null||v===undefined||v===""||!isFinite(Number(v))?null:Number(v);}
  function dateKey(a){return String(a&&(a.startTimeLocal||a.startTimeGMT||a.startTime||a.calendarDate)||"").slice(0,10);}
@@ -67,13 +67,13 @@
    :action==="MODIFY"?"Respons tubuh atau beban memberi sinyal untuk mengurangi tuntutan dan meniadakan intensitas."
    :"Ambang keselamatan terlampaui; tunda lari dan evaluasi gejala.";
   if(input.phase==="recovery"||input.phase==="taper"||input.phase==="race-week"){action="MAINTAIN";delta=0;rationale="Fase recovery/taper/race week melindungi adaptasi; jangan menambah beban.";}
-  return {distance:String(input.distance||"bridge"),label:p.label,focus:p.focus,action:action,deltaPercent:delta,variable:variable,rationale:rationale,weekStart:dayKey(lastStart),metrics:{runs:week.length,km:km,minutes:mins,priorWeeklyKm:priorKm,priorWeeklyMinutes:priorMins,loadValue:loadNow,priorLoadValue:loadBase,loadUnit:useTime?"minutes":"km",elevationGain:elevation,priorWeeklyElevation:priorElevation,loadRatio:ratio,painMissing:painMissing,painMax:painMax,rpeCount:evals.length,rpeMean:rpeMean,feelingCount:feelingCount,weakFeelings:weak},evidence:{runs:runsOk,pain:painOk,rpe:rpeOk,feeling:feelingOk,load:loadOk},blockers:blockers};
+  return {distance:String(input.distance||"bridge"),label:p.label,focus:p.focus,guidance:p.guidance,action:action,deltaPercent:delta,variable:variable,rationale:rationale,weekStart:dayKey(lastStart),metrics:{runs:week.length,km:km,minutes:mins,priorWeeklyKm:priorKm,priorWeeklyMinutes:priorMins,loadValue:loadNow,priorLoadValue:loadBase,loadUnit:useTime?"minutes":"km",elevationGain:elevation,priorWeeklyElevation:priorElevation,loadRatio:ratio,painMissing:painMissing,painMax:painMax,rpeCount:evals.length,rpeMean:rpeMean,feelingCount:feelingCount,weakFeelings:weak},evidence:{runs:runsOk,pain:painOk,rpe:rpeOk,feeling:feelingOk,load:loadOk},blockers:blockers};
  }
  function render(result){
   if(!result)return "";
   var labels={PROGRESS:"PROGRESS · evaluasi kenaikan kecil",MAINTAIN:"MAINTAIN · pertahankan beban",MODIFY:"MODIFY · kurangi tuntutan",REST:"REST · tunda lari"};
   var html="<section class='card'><h3>Adaptive Progression Engine · "+result.label+"</h3><div class='warn "+(result.action==="PROGRESS"?"ok":result.action==="REST"?"bad":"")+"'><b>"+labels[result.action]+"</b><br>"+result.rationale+"</div>";
-  html+="<div class='ex'><b>Fokus progresi</b><span>"+result.focus+" · variabel: "+result.variable+(result.deltaPercent?" · kandidat kenaikan +"+result.deltaPercent+"%":" · tidak ada kenaikan minggu ini")+"</span></div>";
+  html+="<div class='ex'><b>Fokus progresi</b><span>"+result.focus+" · variabel: "+result.variable+(result.deltaPercent?" · kandidat kenaikan +"+result.deltaPercent+"%":" · tidak ada kenaikan minggu ini")+"</span><span>"+result.guidance+"</span></div>";
   html+="<div class='ex'><b>Audit minggu lengkap · "+result.weekStart+"</b><span>"+result.metrics.runs+" lari · "+result.metrics.km.toFixed(1)+" km · "+(result.metrics.loadRatio===null?"baseline belum cukup":result.metrics.loadRatio.toFixed(2)+"× baseline "+(result.metrics.loadUnit==="minutes"?"durasi":"volume"))+(result.label==="Ultra"&&result.metrics.elevationGain>0?" · elevasi "+Math.round(result.metrics.elevationGain)+" m":"")+"</span></div>";
   if(result.blockers.length)html+="<div class='ex'><b>Yang masih menghambat progresi</b>"+result.blockers.map(function(x){return "<span>• "+x+"</span>";}).join("")+"</div>";
   html+="<div class='src'>Progresi dievaluasi setiap minggu, bukan kewajiban menaikkan beban. Rekomendasi tidak mengubah program tersimpan. Ultra dinilai terutama dari durasi/time-on-feet dan elevasi bila tersedia; kilometer bukan satu-satunya ukuran. Ambang ini heuristik pemantauan, bukan jaminan bebas cedera.</div></section>";
