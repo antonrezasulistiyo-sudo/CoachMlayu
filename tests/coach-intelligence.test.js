@@ -60,12 +60,12 @@ test("Resting HR recovery trend falls back to Garmin dailyHeartRate when daily s
  const coach=load(),data=synced();
  data.recoverySources.dailySummary={ok:true,data:[]};
  data.recoverySources.heartRateDaily={ok:true,data:[
-  ...Array.from({length:4},(_,i)=>({calendarDate:day(i),restingHeartRate:56})),
-  ...Array.from({length:7},(_,i)=>({calendarDate:day(i+4),restingHeartRate:52}))
+  ...Array.from({length:7},(_,i)=>({calendarDate:day(i),restingHeartRate:56})),
+  ...Array.from({length:7},(_,i)=>({calendarDate:day(i+7),restingHeartRate:52}))
  ]};
  const result=coach.analyze(data);
  assert.equal(result.recovery.rhr,56);
- assert.equal(result.recovery.rhrN,4);
+ assert.equal(result.recovery.rhrN,7);
  assert.equal(result.recovery.rhrBase,52);
  assert.equal(result.recovery.rhrBaseN,7);
 });
