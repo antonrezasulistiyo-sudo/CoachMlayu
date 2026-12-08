@@ -44,7 +44,7 @@
   var runsOk=week.length>=3,painComplete=week.length>0&&painMissing===0,painOk=painComplete&&painMax<=1;
   var rpeOk=evals.length>=2&&rpeMean<=5,feelingOk=weak===0,loadKnown=priorKm>0,loadOk=loadKnown&&ratio<=1.10;
   var sleep=num(check.sl),fatigue=num(check.fatigue),painNow=Math.max.apply(null,[num(check.pain),num(check.painDuring),num(check.painAfter)].filter(function(v){return v!==null;}).concat([0]));
-  var rest=painNow>=4||fatigue!==null&&fatigue>=8;
+  var rest=painNow>=4||painMax>=4||fatigue!==null&&fatigue>=8;
   var modify=painNow>=2||fatigue!==null&&fatigue>=6||sleep!==null&&sleep>0&&sleep<5.5||painMax>=2||weak>=2||ratio!==null&&ratio>=1.30;
   var blockers=[];
   if(!runsOk)blockers.push("minimal 3 lari pada minggu lengkap");
