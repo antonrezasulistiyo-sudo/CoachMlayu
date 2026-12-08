@@ -129,3 +129,23 @@ test("each distance exposes a distinct actionable progression prescription",()=>
   assert.match(p.render(r),/Fokus progresi/);
  });
 });
+
+test("daily tired or pain selection forces MODIFY when no REST threshold is crossed",()=>{
+ const p=load(),base=stableActivities();
+ const r=p.evaluate({distance:"42",today:"2026-12-07",activities:base.activities,feedback:base.feedback,checkin:{...ready,rd:"t"}});
+ assert.equal(r.action,"MODIFY");
+ assert.ok(r.blockers.some(x=>/ditandai lelah\/nyeri/.test(x)));
+});
+test("daily pain threshold still takes priority over tired selection",()=>{
+ const p=load(),base=stableActivities();
+ const r=p.evaluate({distance:"ultra",today:"2026-12-07",activities:base.activities,feedback:base.feedback,checkin:{...ready,rd:"t",pain:4}});
+ assert.equal(r.action,"REST");
+});
+test("adaptive readiness is wired to both race plan and bridge workout target builders",()=>{
+ const html=fs.readFileSync(require.resolve("../index.html"),"utf8");
+ const bridge=fs.readFileSync(require.resolve("../endurance-bridge.js"),"utf8");
+ assert.match(html,/adaptiveAction:ACTIVE_ADAPTIVE_ACTION/);
+ assert.match(html,/ACTIVE_ADAPTIVE_ACTION=adaptiveResult\.action/);
+ assert.match(bridge,/adaptiveAction:adaptiveAction\|\|"MAINTAIN"/);
+ assert.match(bridge,/targetHtml\(x,data,stop\?"REST":modify\?"MODIFY":progressionPct\?"PROGRESS":"MAINTAIN"\)/);
+});
