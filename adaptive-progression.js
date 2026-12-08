@@ -72,7 +72,7 @@
  function render(result){
   if(!result)return "";
   var labels={PROGRESS:"PROGRESS · evaluasi kenaikan kecil",MAINTAIN:"MAINTAIN · pertahankan beban",MODIFY:"MODIFY · kurangi tuntutan",REST:"REST · tunda lari"};
-  var html="<section class='card'><h3>Adaptive Progression Engine · "+result.label+"</h3><div class='warn "+(result.action==="PROGRESS"?"ok":result.action==="REST"?"bad":"")+""><b>"+labels[result.action]+"</b><br>"+result.rationale+"</div>";
+  var html="<section class='card'><h3>Adaptive Progression Engine · "+result.label+"</h3><div class='warn "+(result.action==="PROGRESS"?"ok":result.action==="REST"?"bad":"")+"'><b>"+labels[result.action]+"</b><br>"+result.rationale+"</div>";
   html+="<div class='ex'><b>Fokus progresi</b><span>"+result.focus+" · variabel: "+result.variable+(result.deltaPercent?" · kandidat kenaikan +"+result.deltaPercent+"%":" · tidak ada kenaikan minggu ini")+"</span></div>";
   html+="<div class='ex'><b>Audit minggu lengkap · "+result.weekStart+"</b><span>"+result.metrics.runs+" lari · "+result.metrics.km.toFixed(1)+" km · "+(result.metrics.loadRatio===null?"baseline belum cukup":result.metrics.loadRatio.toFixed(2)+"× baseline "+(result.metrics.loadUnit==="minutes"?"durasi":"volume"))+"</span></div>";
   if(result.blockers.length)html+="<div class='ex'><b>Yang masih menghambat progresi</b>"+result.blockers.map(function(x){return "<span>• "+x+"</span>";}).join("")+"</div>";
