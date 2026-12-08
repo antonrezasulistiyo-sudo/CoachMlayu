@@ -47,6 +47,15 @@ test("non-running activities do not inflate weekly running load",()=>{
  assert.equal(result.completed.km,8);
 });
 
+test("seven-day bridge calendar is chronological from the current day",()=>{
+ const b=loadBridge();
+ const html=b.render({today:"2026-12-08",activities:[],feedback:{},checkin:{}});
+ const labels=["Selasa · 08/12","Rabu · 09/12","Kamis · 10/12","Jumat · 11/12","Sabtu · 12/12","Minggu · 13/12","Senin · 14/12"];
+ const positions=labels.map(label=>html.indexOf(label));
+ assert.ok(positions.every(position=>position>=0));
+ assert.deepEqual(positions,[...positions].sort((a,b)=>a-b));
+});
+
 test("bridge does not present missing Garmin snapshot as a zero training week",()=>{
  const b=loadBridge();
  const html=b.render({activities:[],feedback:{},checkin:{}});
