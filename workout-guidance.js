@@ -40,7 +40,7 @@
   if(t==="Q"&&dist==="5"&&/[×x]/.test(d))return "5k";
   if(t==="Q"&&dist==="10"&&/[×x]/.test(d))return "10k";
   if(/600 m|4×1 km/.test(d))return "5k";
-  if(/5×1 km|3×2 km|interval|repetisi/.test(d))return "10k";
+  if(/5×1 km|interval|repetisi/.test(d))return "10k";
   if(t==="Q")return "threshold";
   if(t==="L"||/long easy|long run/.test(d))return "long";
   if(/strides/.test(d))return "easy";
