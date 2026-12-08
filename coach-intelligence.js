@@ -128,6 +128,7 @@
     var h="<section class='card' style='margin-top:14px'><h3>Adaptive Training v2 · rekomendasi sesi</h3>";
     h+="<div class='warn "+color+"'><b>"+esc(x.action)+" · "+esc(x.title)+"</b><br>"+esc(x.advice)+"</div>";
     if(x.next)h+="<div class='ex'><b>Sesi terjadwal berikutnya · "+esc(x.next.day||"")+(x.next.type?" · "+esc(x.next.type):"")+"</b><span>"+esc(x.next.detail||"Jadwal tidak diubah otomatis.")+"</span></div>";
+    h+="<details class='compact-panel'><summary><b>Analisis Garmin lebih lengkap</b><span class='mu'>RPE, nyeri, pemulihan & beban</span></summary>";
     h+="<div class='ex'><b>Adaptive review · "+a.runs.slice(0,4).length+" aktivitas terakhir</b>";
     if(!a.runs.length)h+="<span>Belum ada aktivitas lari. Sinkronkan Garmin untuk mulai membaca tren.</span>";
     a.runs.slice(0,4).forEach(function(q){
@@ -144,7 +145,7 @@
     h+="<div class='ex'><b>Beban lari</b><span>"+a.km7.toFixed(1)+" km dalam 7 hari · baseline tiga minggu: "+(a.baseline>0?a.baseline.toFixed(1)+" km/minggu":"belum cukup data")+(a.loadRatio!=null?" · rasio konteks "+a.loadRatio.toFixed(2)+"×":"")+"</span><span>Sinkronisasi Garmin: "+(isFinite(x.syncAgeHours)?x.syncAgeHours.toFixed(1)+" jam lalu":"belum tercatat")+"</span></div>";
     if(x.flags.length){h+="<div class='ex'><b>Alasan rekomendasi</b>";x.flags.forEach(function(f){h+="<span>• "+esc(f.message)+"</span>";});h+="</div>";}
     else h+="<div class='ex'><b>Alasan rekomendasi</b><span>Belum ada pemicu modifikasi dari sampel yang tersedia. Ini bukan jaminan bebas cedera atau bukti pemulihan penuh.</span></div>";
-    h+="<div class='src'>Adaptive Training v2 menggabungkan RPE/Feeling Garmin, nyeri per ID aktivitas, tidur, HRV, Resting HR, check-in, dan beban aktual. Data kosong tidak dianggap nol. Ambang adalah heuristik pemantauan, bukan diagnosis, skor resmi Garmin, atau prediksi cedera. Sistem tidak mengubah jadwal atau target program secara otomatis.</div></section>";
+    h+="<div class='src'>Adaptive Training v2 menggabungkan RPE/Feeling Garmin, nyeri per ID aktivitas, tidur, HRV, Resting HR, check-in, dan beban aktual. Data kosong tidak dianggap nol. Ambang adalah heuristik pemantauan, bukan diagnosis, skor resmi Garmin, atau prediksi cedera. Sistem tidak mengubah jadwal atau target program secara otomatis.</div></details></section>";
     return h;
   }
   global.CoachIntelligence={analyze:analyze,render:render};
