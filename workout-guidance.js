@@ -52,10 +52,10 @@
   var pace="",hrZone="",rpe="",cue="",action=String(input.adaptiveAction||"").toUpperCase();
   if(action==="REST")return {kind:"rest",adaptiveAction:action,pace:"Tidak ada target pace · istirahat",hr:"Tidak ada target HR",hrSource:"—",rpe:"—",cue:"Adaptive Readiness: tunda sesi lari. Evaluasi gejala; jangan mengganti sesi yang terlewat dengan latihan tambahan."};
   if(action==="MODIFY"){
-   var quality=["steady","threshold","10k","5k","marathon","hills"].indexOf(kind)>-1;
+   var quality=["steady","threshold","10k","5k","marathon","hills","race"].indexOf(kind)>-1;
    var baseEasy=range(p.easy,15,30);
    var f=zoneFloors(zones);
-   return {kind:quality?"recovery":"easy",adaptiveAction:action,pace:baseEasy||"Easy sangat ringan · tanpa target pace",hr:quality?hrText("Z1",zones):hrText("Z1–Z2",zones),hrSource:input.hrSource||"zona HR pribadi",rpe:"2–3/10",cue:quality?"Adaptive Readiness MODIFY: tunda tempo/interval/MP/hill. Ganti dengan istirahat atau 20–40 menit sangat ringan hanya jika berjalan normal, nyeri tidak meningkat, dan pemanasan nyaman.": "Adaptive Readiness MODIFY: turunkan tuntutan; pace boleh lebih lambat dari rentang ini. Hentikan bila gejala bertambah.",};
+   return {kind:quality?"recovery":"easy",adaptiveAction:action,pace:baseEasy||"Easy sangat ringan · tanpa target pace",hr:quality?hrText("Z1",zones):hrText("Z1–Z2",zones),hrSource:input.hrSource||"zona HR pribadi",rpe:"2–3/10",cue:quality?"Adaptive Readiness MODIFY: tunda tempo/interval/MP/hill dan evaluasi ulang race effort. Ganti dengan istirahat atau 20–40 menit sangat ringan hanya jika berjalan normal, nyeri tidak meningkat, dan pemanasan nyaman.": "Adaptive Readiness MODIFY: turunkan tuntutan; pace boleh lebih lambat dari rentang ini. Hentikan bila gejala bertambah.",};
   }
   if(kind==="rest")return {kind:kind,pace:"Tidak ada target pace",hr:"Tidak ada target HR",hrSource:"—",rpe:"—",cue:"Istirahat atau mobilitas ringan sesuai kenyamanan."};
   if(kind==="race")return {kind:kind,pace:"Ikuti strategi race yang disimpan",hr:"Pantau respons; jangan mengejar HR/pace saat kondisi tidak mendukung",hrSource:input.hrSource||"zona HR pribadi",rpe:"Terkontrol sesuai strategi race",cue:"Mulai konservatif dan sesuaikan dengan rute, cuaca, serta kondisi tubuh."};
