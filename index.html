@@ -284,7 +284,7 @@ function pw(a,b){return hr(a)+(S.cp>0?" · "+Math.round(S.cp*a)+"–"+Math.round
 function PC(k){var m=mp();return {easy:p2s(m+75)+"–"+p2s(m+105),mp:p2s(m),tempo:p2s(m-15),p10:p2s(m-30),p5:p2s(m-40)}[k]}
 function workoutTarget(kind,description){
  if(!window.WorkoutGuidance)return null;
- return window.WorkoutGuidance.build({kind:kind||window.WorkoutGuidance.classify("",description),paces:{easy:PC("easy"),mp:PC("mp"),tempo:PC("tempo"),p10:PC("p10"),p5:PC("p5")},hrZones:S.garminHrZones||G.hr.z,hrSource:S.garminHrZones?"zona HR Garmin":"zona HR acuan tersimpan"});
+ return window.WorkoutGuidance.build({kind:kind||window.WorkoutGuidance.classify("",description,S.dist),paces:{easy:PC("easy"),mp:PC("mp"),tempo:PC("tempo"),p10:PC("p10"),p5:PC("p5")},hrZones:S.garminHrZones||G.hr.z,hrSource:S.garminHrZones?"zona HR Garmin":"zona HR acuan tersimpan"});
 }
 function workoutTargetHtml(kind,description){
  var t=workoutTarget(kind,description);if(!t)return "";
