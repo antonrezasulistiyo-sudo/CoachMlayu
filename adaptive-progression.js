@@ -45,7 +45,7 @@
   var rpeOk=evals.length>=2&&rpeMean<=5,feelingOk=feelingCount>=2&&weak===0,loadKnown=priorKm>0,loadOk=loadKnown&&ratio<=1.10;
   var sleep=num(check.sl),fatigue=num(check.fatigue),painNow=Math.max.apply(null,[num(check.pain),num(check.painDuring),num(check.painAfter)].filter(function(v){return v!==null;}).concat([0]));
   var rest=painNow>=4||painMax>=4||fatigue!==null&&fatigue>=8;
-  var modify=painNow>=2||fatigue!==null&&fatigue>=6||sleep!==null&&sleep>0&&sleep<5.5||painMax>=2||weak>=2||ratio!==null&&ratio>=1.30;
+  var modify=String(check.rd||"") === "t" || painNow>=2||fatigue!==null&&fatigue>=6||sleep!==null&&sleep>0&&sleep<5.5||painMax>=2||weak>=2||ratio!==null&&ratio>=1.30;
   var blockers=[];
   if(!runsOk)blockers.push("minimal 3 lari pada minggu lengkap");
   if(!painComplete)blockers.push("catatan nyeri saat dan setelah setiap lari belum lengkap");
@@ -57,6 +57,7 @@
   if(sleep!==null&&sleep>0&&sleep<5.5)blockers.push("tidur terakhir di bawah 5,5 jam");
   if(fatigue!==null&&fatigue>=6)blockers.push("kelelahan subjektif meningkat");
   if(painNow>=2)blockers.push("nyeri check-in perlu dipantau");
+  if(String(check.rd||"")==="t")blockers.push("kondisi harian ditandai lelah/nyeri");
   var evidence=runsOk&&painOk&&rpeOk&&feelingOk&&loadOk;
   var action=rest?"REST":modify?"MODIFY":evidence?"PROGRESS":"MAINTAIN";
   var delta=action==="PROGRESS"?(p.label==="Endurance Bridge"?Math.min(p.maxStep,Math.max(1,Number(input.stableWeeks)||1)*p.step):p.step):0;
