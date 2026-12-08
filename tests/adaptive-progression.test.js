@@ -75,3 +75,25 @@ test("empty or stale data never generates a progression",()=>{
  assert.equal(r.deltaPercent,0);
  assert.ok(r.blockers.length>0);
 });
+
+test("bridge progression grows by verified stable-week count but stays capped",()=>{
+ const p=load(),base=stableActivities();
+ let r=p.evaluate({distance:"bridge",today:"2026-12-07",activities:base.activities,feedback:base.feedback,checkin:ready,stableWeeks:1});
+ assert.equal(r.deltaPercent,5);
+ r=p.evaluate({distance:"bridge",today:"2026-12-07",activities:base.activities,feedback:base.feedback,checkin:ready,stableWeeks:3});
+ assert.equal(r.deltaPercent,15);
+});
+test("ultra compares time-on-feet load when activity durations exist",()=>{
+ const p=load(),base=stableActivities();
+ const r=p.evaluate({distance:"ultra",today:"2026-12-07",activities:base.activities,feedback:base.feedback,checkin:ready});
+ assert.equal(r.metrics.loadUnit,"minutes");
+ assert.ok(r.metrics.priorLoadValue>0);
+});
+test("app loads progression module before Endurance Bridge and refreshes PWA cache",()=>{
+ const html=fs.readFileSync(require.resolve("../index.html"),"utf8");
+ const sw=fs.readFileSync(require.resolve("../sw.js"),"utf8");
+ assert.ok(html.indexOf('src="adaptive-progression.js"')<html.indexOf('src="endurance-bridge.js"'));
+ assert.match(html,/AdaptiveProgression\.evaluate/);
+ assert.match(sw,/run-plan-v52/);
+ assert.match(sw,/adaptive-progression\.js/);
+});
