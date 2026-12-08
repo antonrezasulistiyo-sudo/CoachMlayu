@@ -110,3 +110,10 @@ test("all adaptive states preserve HR fallback without inventing Garmin bpm",()=
   assert.match(x.hr,/Belum tersedia/);
  });
 });
+
+test("MODIFY readiness also suppresses race effort pace targets",()=>{
+ const g=load(),x=g.build({kind:"race",paces,hrZones:zones,adaptiveAction:"MODIFY"});
+ assert.equal(x.pace,"7:33–8:18/km");
+ assert.equal(x.rpe,"2–3/10");
+ assert.match(x.cue,/race effort/);
+});
