@@ -149,3 +149,11 @@ test("adaptive readiness is wired to both race plan and bridge workout target bu
  assert.match(bridge,/adaptiveAction:adaptiveAction\|\|"MAINTAIN"/);
  assert.match(bridge,/targetHtml\(x,data,stop\?"REST":modify\?"MODIFY":progressionPct\?"PROGRESS":"MAINTAIN"\)/);
 });
+
+test("recovery and taper phases never mask REST or MODIFY safety actions",()=>{
+ const p=load(),base=stableActivities();
+ let r=p.evaluate({distance:"42",phase:"recovery",today:"2026-12-07",activities:base.activities,feedback:base.feedback,checkin:{...ready,pain:4}});
+ assert.equal(r.action,"REST");
+ r=p.evaluate({distance:"21",phase:"taper",today:"2026-12-07",activities:base.activities,feedback:base.feedback,checkin:{...ready,rd:"t"}});
+ assert.equal(r.action,"MODIFY");
+});
