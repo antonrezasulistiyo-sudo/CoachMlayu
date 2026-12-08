@@ -11,6 +11,11 @@
   function activityId(a){return String(a&&(a.activityId||a.activityIdPk||a.id)||"");}
   function dateOf(a){var s=String(a&&(a.startTimeLocal||a.startTimeGMT||a.startTime)||"").slice(0,10);return parseDate(s);}
   function num(v){return v===null||v===undefined||v===""||!isFinite(Number(v))?null:Number(v);}
+  function targetHtml(item,data){
+    if(!item||!item.mins||!global.WorkoutGuidance)return "";
+    var t=global.WorkoutGuidance.build({kind:global.WorkoutGuidance.classify(item.type,item.desc),paces:data.paces||{},hrZones:data.hrZones||null,hrSource:data.hrSource||"zona HR tersimpan"});
+    return "<div class='target-line'><b>Target sesi</b><span>Pace: "+esc(t.pace)+" · HR: "+esc(t.hr)+" · RPE: "+esc(t.rpe)+"</span><span>"+esc(t.cue)+"</span></div>";
+  }
   function mondayOf(d){var x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
   function stableWeekReview(activities,feedback,today){
     var monday=mondayOf(today),weeks=[],byKey={};
@@ -168,7 +173,7 @@
           h+="<div class='ex'><b>"+esc(x.name)+" · "+dateLabel+" · SELESAI · GARMIN</b><span>"+esc(detail)+"</span></div>";
         }else{
           detail=x.mins>0?(x.mins+" menit · "+x.desc):x.desc;
-          h+="<div class='ex'><b>"+esc(x.name)+" · "+dateLabel+" · "+esc(x.type)+"</b><span>"+esc(detail)+"</span></div>";
+          h+="<div class='ex'><b>"+esc(x.name)+" · "+dateLabel+" · "+esc(x.type)+"</b><span>"+esc(detail)+"</span>"+targetHtml(x,data)+"</div>";
         }
       });
       h+="<div class='ex'><b>Frekuensi menu adaptif</b><span>"+(reduceFrequency?"4 sesi lari minggu ini; satu sesi diganti istirahat karena sinyal nyeri/kelelahan/beban.":stop?"Tidak ada sesi lari sampai sinyal membaik.":"Maksimal 5 sesi easy sesuai respons dan beban aktual.")+"</span></div>";
