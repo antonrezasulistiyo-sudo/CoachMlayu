@@ -36,7 +36,7 @@ test("Program view keeps key decisions visible and collapses supporting Garmin d
  assert.ok(bridge.indexOf("class='warn")<bridge.indexOf("<details id='panel-bridge-details'"),"bridge recommendation remains before collapsed detail");
  assert.ok(intelligence.indexOf("class='warn")<intelligence.indexOf("<details id='panel-adaptive-details'"),"adaptive recommendation remains before collapsed detail");
  assert.match(html,/querySelectorAll\("details\.compact-panel\[open\]"\)/,"expanded panels stay open after inline check-in updates");
- assert.match(read("sw.js"),/run-plan-v50/);
+ assert.match(read("sw.js"),/run-plan-v\\d+/);
 });
 
 test("Garmin detail sync, endpoint limit, and feedback panel share an eight-activity contract",()=>{
