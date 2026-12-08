@@ -111,3 +111,12 @@ test("ultra elevation is surfaced as context when Garmin activity data provides 
  assert.equal(r.metrics.elevationGain,360);
  assert.match(p.render(r),/elevasi 360 m/);
 });
+
+test("missing Garmin Feeling samples block progression rather than being treated as strong",()=>{
+ const p=load(),base=stableActivities();
+ base.activities.forEach(a=>{a.garminSelfEvaluation.feeling="";});
+ const r=p.evaluate({distance:"5",today:"2026-12-07",activities:base.activities,feedback:base.feedback,checkin:ready});
+ assert.equal(r.action,"MAINTAIN");
+ assert.equal(r.metrics.feelingCount,0);
+ assert.ok(r.blockers.some(x=>/Feeling Garmin belum tersedia/.test(x)));
+});
