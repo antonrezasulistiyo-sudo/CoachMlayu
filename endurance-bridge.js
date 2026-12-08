@@ -130,7 +130,7 @@
     var h="<section class='card' style='margin-top:14px;border-color:var(--ac)'><h3>Endurance Bridge · fase sebelum training block</h3>";
     h+="<div class='mu'>Menu sementara untuk menjaga aerobic base. Tidak menggantikan atau mengubah program utama 16 minggu.</div>";
     h+="<div class='warn "+(stop?"bad":modify?"":"ok")+"'><b>"+esc(mode)+" · "+esc(title)+"</b><br>"+esc(note)+"</div>";
-    h+="<details class='compact-panel'><summary><b>Detail Endurance Bridge</b><span class='mu'>Beban, kalender, audit & progresi</span></summary>";
+    h+="<details id='panel-bridge-details' class='compact-panel'><summary><b>Detail Endurance Bridge</b><span class='mu'>Beban, kalender, audit & progresi</span></summary>";
     if(start)h+="<div class='ex'><b>Mulai training block · "+esc(data.blockStart)+"</b><span>"+(daysLeft>0?"Tersisa "+daysLeft+" hari menuju training block.":daysLeft===0?"Training block dimulai hari ini. Gunakan program utama.":"Tanggal mulai sudah lewat. Gunakan program utama dan perbarui tanggal bila jadwal berubah.")+"</span></div>";
     else h+="<div class='ex'><b>Tanggal mulai training block belum diisi</b><span>Menu endurance ini tetap aktif sampai tanggal mulai ditentukan di tab Profil.</span></div>";
     var active=start&&daysLeft<=0;
