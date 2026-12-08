@@ -40,9 +40,9 @@ test("screenshot scenario: low sleep modifies training while 1.21x load and one 
   run(3,4,8.50,3,"Kuat"),
   run(4,5,7.04,3,"Kuat"),
   run(5,6,6.04,null,null),
-  run(6,8,11.1,3,"Normal"),
-  run(7,15,11.1,3,"Normal"),
-  run(8,22,11.1,3,"Normal")
+  run(6,8,11.1,3,"Normal"),run(7,10,11.1,3,"Normal"),run(8,12,11.1,3,"Normal"),
+  run(9,15,11.1,3,"Normal"),run(10,17,11.1,3,"Normal"),run(11,19,11.1,3,"Normal"),
+  run(12,22,11.1,3,"Normal"),run(13,24,11.1,3,"Normal"),run(14,26,11.1,3,"Normal")
  ];
  const result=coach.analyze(data);
  assert.equal(result.action,"MODIFY");
@@ -76,7 +76,9 @@ test("activity-linked pain at or above four produces REST even if daily check-in
 test("one weak feeling in the latest three evaluations does not independently force MODIFY",()=>{
  const coach=load(),data=synced();
  data.activities=[run(1,1,8,3,"Normal"),run(2,2,8,4,"Lemah"),run(3,3,8,3,"Kuat"),
-  run(4,8,8,3,"Normal"),run(5,15,8,3,"Normal"),run(6,22,8,3,"Normal")];
+  run(4,8,8,3,"Normal"),run(5,10,8,3,"Normal"),run(6,12,8,3,"Normal"),
+  run(7,15,8,3,"Normal"),run(8,17,8,3,"Normal"),run(9,19,8,3,"Normal"),
+  run(10,22,8,3,"Normal"),run(11,24,8,3,"Normal"),run(12,26,8,3,"Normal")];
  const result=coach.analyze(data);
  assert.equal(result.load.weakRecent,1);
  assert.equal(result.action,"PROCEED");
