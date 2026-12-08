@@ -10,7 +10,7 @@ const read=p=>fs.readFileSync(path.join(root,p),"utf8");
 
 test("all frontend scripts and the inline application script parse",()=>{
  const html=read("index.html");
- const inline=html.match(/<script>\\s*([\\s\\S]*?)<\\/script>/);
+ const inline=html.match(/<script>\s*([\s\S]*?)<\/script>/);
  assert.ok(inline,"inline app script exists");
  assert.doesNotThrow(()=>new vm.Script(inline[1]),"inline app script must be valid JavaScript");
  const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);
@@ -27,9 +27,9 @@ test("Garmin detail sync, endpoint limit, and feedback panel share an eight-acti
  const html=read("index.html");
  const endpoint=read("api/garmin/activity-feedback.js");
  const component=read("workout-feedback.js");
- assert.match(html,/feedbackRuns=runs[\\s\\S]*?slice\\(0,8\\)/);
- assert.match(endpoint,/slice\\(0,8\\)/);
- assert.match(component,/slice\\(0,8\\)/);
+ assert.match(html,/feedbackRuns=runs[\s\S]*?slice\(0,8\)/);
+ assert.match(endpoint,/slice\(0,8\)/);
+ assert.match(component,/slice\(0,8\)/);
 });
 
 test("all Garmin endpoints reject non-GET requests and report missing server key safely",async()=>{
