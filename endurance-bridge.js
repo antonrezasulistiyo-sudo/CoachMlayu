@@ -89,9 +89,11 @@
     var modify=!stop&&((pain!==null&&pain>=2)||(fatigue!==null&&fatigue>=6)||(sleep!==null&&sleep>0&&sleep<5.5)||(rpe!==null&&rpe>=8)||weak||(coach&&coach.action==="MODIFY"));
     var nearStart=daysLeft!==null&&daysLeft>=0&&daysLeft<=7;
     var stable=stableWeekReview(activities,feedback,today);
+    var progression=global.AdaptiveProgression&&typeof global.AdaptiveProgression.evaluate==="function"?global.AdaptiveProgression.evaluate({distance:"bridge",today:dayKey(today),activities:activities,feedback:feedback,checkin:check}):null;
+    if(progression&&progression.action==="REST")stop=true;
+    if(progression&&progression.action==="MODIFY")modify=true;
     var load=completedWeekLoad(activities,today),loadHigh=load.ratio!==null&&load.ratio>1.10;
-    var progressionSteps=stop||modify?0:Math.min(3,Math.floor(stable.stableWeeks/2));
-    var progressionPct=progressionSteps*5;
+    var progressionPct=progression&&progression.action==="PROGRESS"&&!stop&&!modify?progression.deltaPercent:0;
     var mode=stop?"REST":modify?"MODIFY":"MAINTAIN";
     var title=stop?"Tunda lari sementara":modify?"Endurance ringan · turunkan durasi":progressionPct?"Endurance progresif · naik bertahap":"Endurance maintenance · pertahankan konsistensi";
     var note=stop
@@ -99,8 +101,8 @@
       :modify
       ?"Menu tetap menjaga rutinitas aerobik, tetapi durasi dipangkas dan tidak ada strides/tempo. Lari hanya bila berjalan normal, nyeri tidak meningkat, dan pemanasan terasa nyaman. Hentikan bila gejala bertambah."
       :progressionPct
-      ?"Dua minggu stabil telah terverifikasi. Durasi naik "+progressionPct+"% dari menu dasar, tetap seluruhnya easy; tidak ada interval atau tempo."
-      :"Pertahankan aerobic base dengan lima sesi easy ringan. Belum ada progresi sampai data dua minggu stabil benar-benar lengkap; data nyeri yang kosong tidak dianggap nol.";
+      ?"Minggu lengkap memenuhi kriteria progresi. Kandidat durasi naik "+progressionPct+"% dari menu dasar; tetap seluruhnya easy, tanpa interval atau tempo."
+      :"Pertahankan aerobic base dengan lima sesi easy ringan. Evaluasi progresi setiap minggu; data nyeri yang kosong tidak dianggap nol.";
     if(nearStart&&!stop){note+=" Training block dimulai dalam 7 hari, jadi volume bridge diturunkan agar masuk ke blok utama dengan segar.";}
     var schedule=[
       {day:1,name:"Senin",type:"REST",mins:0,desc:"Istirahat penuh atau mobilitas ringan"},
@@ -176,7 +178,7 @@
           var auditText=audit.runs+" lari · "+audit.km.toFixed(1)+" km. "+(audit.ok?"Semua syarat minggu ini lolos.":"Belum lolos: "+audit.blockers.join("; ")+".");
           h+="<div class='ex'><b>Audit minggu terakhir · mulai "+esc(audit.week)+"</b><span>"+esc(auditText)+"</span></div>";
         }
-        h+="<div class='ex'><b>Progresi terverifikasi · "+stable.stableWeeks+" minggu stabil</b><span>"+(stable.stableWeeks<2?"Belum cukup bukti untuk menaikkan durasi. Dibutuhkan dua minggu kalender lengkap dengan minimal 3 lari/minggu, catatan nyeri saat & setelah untuk setiap lari (≤1/10), minimal 2 Self Evaluation (RPE rata-rata ≤5), feeling tidak lemah, dan volume tidak melonjak >10%.":"Progresi dibatasi maksimal +5% setiap dua minggu stabil, sampai +15%; tetap tanpa sesi kualitas selama fase bridge.")+"</span></div>";
+        h+="<div class='ex'><b>Progresi mingguan · "+(progression?progression.action:"belum tersedia")+"</b><span>"+(progression&&progression.action==="PROGRESS"?"Minggu lengkap lolos audit. Kandidat kenaikan durasi +"+progression.deltaPercent+"%; hanya easy dan satu variabel.":progression&&progression.blockers.length?"Belum ada kenaikan: "+progression.blockers.join("; ")+".":"Progresi tidak diberikan dari data yang belum cukup.")+"</span></div>";
       }else{
         h+="<div class='ex'><b>Audit dan progresi</b><span>Belum dapat dihitung karena aktivitas lari Garmin belum tersedia. Tidak ada progresi yang diberikan dari data kosong.</span></div>";
       }
