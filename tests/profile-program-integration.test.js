@@ -118,3 +118,50 @@ test("failed local storage write restores the previous plan and log",()=>{
  assert.equal((s.planArchive||[]).length,0);
  assert.match(app.alerts.join(" "),/Penyimpanan browser gagal/);
 });
+
+
+test("marathon plan preserves 16-week structure, five run days, rest days, recovery weeks and taper",()=>{
+ const app=createApp(),c=app.context,s=c.S;
+ s.dist="42";s.goal="4:15";s.gp="";s.km=40;s.long=20;s.inj=[];s.race="";s.blockStart="";s.blockStartAuto=false;
+ c.mkPlan();
+ const weeks=s.plan.weeks;
+ assert.equal(weeks.length,16);
+ const peak=Math.max(...weeks.slice(0,14).map(w=>w.tot));
+ for(let i=0;i<15;i++){
+  const days=weeks[i].d;
+  assert.equal(days.length,7,"week "+(i+1)+" has seven calendar days");
+  assert.equal(days[0][1],"R","Monday remains rest in week "+(i+1));
+  assert.equal(days[4][1],"R","Friday remains rest in week "+(i+1));
+  assert.equal(days[6][1],"L","Sunday remains long run in week "+(i+1));
+  assert.equal(days.filter(d=>"EQL".includes(d[1])).length,5,"five running days in week "+(i+1));
+  const longMatch=/^([0-9.]+) km/.exec(days[6][2]);
+  assert.ok(longMatch,"Sunday long run distance is explicit in week "+(i+1));
+  const longKm=Number(longMatch[1]);
+  assert.ok(longKm<=28,"long run stays within 28 km cap in week "+(i+1));
+  assert.ok(longKm<=weeks[i].tot*.46+0.11,"long run stays within weekly-volume share in week "+(i+1));
+ }
+ for(const weekNo of [4,8,12]){
+  const thursday=weeks[weekNo-1].d[3];
+  assert.equal(thursday[1],"E","recovery week "+weekNo+" has no quality session");
+  assert.equal(weeks[weekNo-1].rec,true);
+ }
+ assert.ok(weeks[14].tot<peak,"week 15 reduces volume for taper");
+ assert.ok(weeks[15].tot<weeks[14].tot,"week 16 further reduces volume");
+ assert.equal(weeks[15].ph,"Taper");
+});
+
+test("marathon race week places event on its exact weekday and keeps three short shakeouts",()=>{
+ const app=createApp(),c=app.context,s=c.S;
+ s.dist="42";s.goal="4:15";s.km=40;s.long=20;s.inj=[];s.race="2027-04-17";s.blockStart="";s.blockStartAuto=true;
+ c.mkPlan();
+ const days=s.plan.weeks[15].d;
+ assert.equal(days[5][1],"L");
+ assert.match(days[5][2],/HARI RACE 42\.2 km/);
+ assert.equal(days[4][1],"R");
+ assert.equal(days[6][1],"R");
+ assert.equal(days.filter(d=>d[1]==="E").length,3);
+ assert.equal(days[0][1],"R");
+ assert.equal(days[1][1],"E");
+ assert.equal(days[2][1],"E");
+ assert.equal(days[3][1],"E");
+});
