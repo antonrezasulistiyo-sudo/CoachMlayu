@@ -288,7 +288,7 @@ function workoutTarget(kind,description){
 }
 function workoutTargetHtml(kind,description){
  var t=workoutTarget(kind,description);if(!t)return "";
- return "<div class='target-line'><b>Target sesi</b><span>Pace: "+esc(t.pace)+" · HR: "+esc(t.hr)+" · RPE: "+esc(t.rpe)+"</span><span>"+esc(t.cue)+"</span></div>";
+ return "<div class='target-line'><b>Target sesi</b><span>Pace: "+esc(t.pace)+" · HR: "+esc(t.hr)+" ("+esc(t.hrSource)+") · RPE: "+esc(t.rpe)+"</span><span>"+esc(t.cue)+"</span></div>";
 }
 
 function weeksN(){var c=cfg(),r=TrainingPlanRules.resolveBlock({dist:S.dist,race:S.race,blockStart:S.blockStart,auto:S.blockStartAuto,config:c});return r.error?c.def:r.weeks;}
