@@ -28,8 +28,8 @@ test("Garmin detail sync, endpoint limit, and feedback panel share an eight-acti
  const endpoint=read("api/garmin/activity-feedback.js");
  const component=read("workout-feedback.js");
  assert.match(html,/feedbackRuns=runs[\s\S]*?slice\(0,8\)/);
- assert.match(endpoint,/slice\(0,8\)/);
- assert.match(component,/slice\(0,8\)/);
+ assert.match(endpoint,/slice\(0,\s*8\)/);
+ assert.match(component,/slice\(0,\s*8\)/);
 });
 
 test("all Garmin endpoints reject non-GET requests and report missing server key safely",async()=>{
