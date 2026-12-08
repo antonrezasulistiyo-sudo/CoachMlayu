@@ -13,7 +13,7 @@
   function num(v){return v===null||v===undefined||v===""||!isFinite(Number(v))?null:Number(v);}
   function targetHtml(item,data){
     if(!item||!item.mins||!global.WorkoutGuidance)return "";
-    var t=global.WorkoutGuidance.build({kind:global.WorkoutGuidance.classify(item.type,item.desc),paces:data.paces||{},hrZones:data.hrZones||null,hrSource:data.hrSource||"zona HR tersimpan"});
+    var t=global.WorkoutGuidance.build({kind:global.WorkoutGuidance.classify(item.type,item.desc,"bridge"),paces:data.paces||{},hrZones:data.hrZones||null,hrSource:data.hrSource||"zona HR tersimpan"});
     return "<div class='target-line'><b>Target sesi</b><span>Pace: "+esc(t.pace)+" · HR: "+esc(t.hr)+" ("+esc(t.hrSource)+") · RPE: "+esc(t.rpe)+"</span><span>"+esc(t.cue)+"</span></div>";
   }
   function mondayOf(d){var x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
