@@ -160,8 +160,8 @@ test("marathon race week places event on its exact weekday and keeps three short
  assert.equal(days[4][1],"R");
  assert.equal(days[6][1],"R");
  assert.equal(days.filter(d=>d[1]==="E").length,3);
- assert.equal(days[0][1],"R");
+ assert.equal(days[0][1],"E");
  assert.equal(days[1][1],"E");
  assert.equal(days[2][1],"E");
- assert.equal(days[3][1],"E");
+ assert.equal(days[3][1],"R");
 });
