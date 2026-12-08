@@ -82,6 +82,7 @@ button,input,summary{touch-action:manipulation}
 <script src="workout-feedback.js"></script>
 <script src="coach-dashboard.js"></script>
 <script src="coach-intelligence.js"></script>
+<script src="adaptive-progression.js"></script>
 <script src="endurance-bridge.js"></script>
 <script src="training-plan-rules.js"></script>
 <script>
@@ -482,6 +483,7 @@ function viewPlan(){LAST_PLAN_DATE=TD();
  if(!bridgeActive){var A=advice(i,pl),s=A.s,td=(new Date().getDay()+6)%7;var gm=garminWeekCount(i,W);h+="<div class='card'><h3>Rekap minggu ini</h3><div class='mu'>Selesai "+s.dn+" dari "+s.n+" sesi lari · "+s.ac.toFixed(1)+" dari "+s.pl.toFixed(1)+" km</div>"+(gm?"<div class='src'>Tercocokkan otomatis dari Garmin: "+gm+" sesi. Jarak aktual mengisi rekap; RPE dan feeling dibaca dari Garmin bila tersedia, sedangkan nyeri tetap perlu check-in.</div>":"")+"</div>"+A.out.map(function(x){return "<div class='warn "+x[0]+"'>"+x[1]+"</div>"}).join("");}
   if(window.CoachDashboard && S.garminSnapshot){h+="<details id='panel-dashboard' class='compact-panel'><summary><b>Tren latihan Garmin</b><span class='mu'>Volume, RPE, nyeri & respons</span></summary>"+window.CoachDashboard.render(S.garminSnapshot.activities||[],S.garminFeedback||{})+"</details>";}
   if(window.CoachIntelligence){var ciCheckin=Object.assign({},cv(),{rd:S.rd});h+=window.CoachIntelligence.render({activities:S.garminSnapshot?S.garminSnapshot.activities||[]:[],recoverySources:S.garminSnapshot?S.garminSnapshot.recoverySources:null,feedback:S.garminFeedback||{},checkin:ciCheckin,syncedAt:S.garminSnapshot?S.garminSnapshot.syncedAt:null,nextSession:bridgeActive?null:nextPlannedSession(W,i,(new Date().getDay()+6)%7)});}
+ if(window.AdaptiveProgression&&S.garminSnapshot){var phase=bridgeActive?"bridge":(/taper/i.test(String(W.ph||""))?"taper":(W.d.some(function(x){return x[1]==="L"&&/HARI RACE/.test(String(x[2]||""));})?"race-week":(/recovery/i.test(String(W.ph||""))?"recovery":"build")));h+=window.AdaptiveProgression.render(window.AdaptiveProgression.evaluate({distance:bridgeActive?"bridge":S.dist,today:TD(),activities:S.garminSnapshot.activities||[],feedback:S.garminFeedback||{},checkin:Object.assign({},cv(),{rd:S.rd}),phase:phase}));}
  if(!bridgeActive)W.d.forEach(function(d,j){h+=dc(i,j,d,(new Date().getDay()+6)%7)});
   h+="<details id=\"workout-feedback-panel\" class=\"compact-panel\"><summary><b>Workout Feedback</b><span class='mu'>RPE, feeling & nyeri per aktivitas</span></summary>"; if(window.WorkoutFeedback && typeof window.WorkoutFeedback.render==="function"){h+=window.WorkoutFeedback.render(S.garminSnapshot?S.garminSnapshot.activities||[]:[],S.garminFeedback||{});}else{h+="<div class=\"warn\">Komponen Workout Feedback belum termuat. Coba buka ulang aplikasi; jika tetap muncul, periksa deployment.</div>";}
   h+="</details>";
