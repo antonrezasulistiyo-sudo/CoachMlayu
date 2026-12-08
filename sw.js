@@ -1,4 +1,4 @@
-var C="run-plan-v53",A=["./","index.html","manifest.json","icon-192.png","icon-512.png","recovery-intelligence.js","training-decision.js","workout-feedback.js","coach-dashboard.js","coach-intelligence.js","adaptive-progression.js","workout-guidance.js","endurance-bridge.js","training-plan-rules.js"];
+var C="run-plan-v54",A=["./","index.html","manifest.json","icon-192.png","icon-512.png","recovery-intelligence.js","training-decision.js","workout-feedback.js","coach-dashboard.js","coach-intelligence.js","adaptive-progression.js","workout-guidance.js","endurance-bridge.js","training-plan-rules.js"];
 self.addEventListener("install",function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll(A)}));self.skipWaiting()});
 self.addEventListener("activate",function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!==C}).map(function(x){return caches.delete(x)}))}));self.clients.claim()});
 self.addEventListener("fetch",function(e){if(e.request.method!=="GET"||new URL(e.request.url).origin!==location.origin)return;
