@@ -58,6 +58,8 @@ test("calendar classifies planned workout descriptions correctly",()=>{
  assert.equal(g.classify("Q","5×1 km intervals"),"10k");
  assert.equal(g.classify("Q","6×600 m intervals"),"5k");
  assert.equal(g.classify("Q","3×2 km marathon effort"),"marathon");
+ assert.equal(g.classify("Q","3×2 km @ 5:32/km, jog 2 menit","10"),"10k");
+ assert.equal(g.classify("Q","3×2 km @ 5:47/km, jog 2 menit","21"),"threshold");
  assert.equal(g.classify("R","Istirahat penuh"),"rest");
 });
 test("PWA loads workout guidance and both calendars render intensity targets",()=>{
