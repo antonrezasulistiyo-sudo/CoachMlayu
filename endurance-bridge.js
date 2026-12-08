@@ -77,7 +77,7 @@
   }
   function render(data){
     data=data||{};
-    var today=new Date();today.setHours(0,0,0,0);
+    var today=data.today?parseDate(data.today):new Date();today.setHours(0,0,0,0);
     var start=parseDate(data.blockStart),daysLeft=start?Math.ceil((start-today)/86400000):null;
     var check=data.checkin||{},allActivities=Array.isArray(data.activities)?data.activities:[],hasSnapshot=!!data.syncedAt,activities=allActivities.filter(isRun).slice().sort(function(a,b){return String(b.startTimeLocal||b.startTimeGMT||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||""));});
     var feedback=data.feedback||{},latest=activities[0]||null,id=latest?activityId(latest):"",f=id?feedback[id]||{}:{},g=latest&&latest.garminSelfEvaluation||{};
@@ -148,8 +148,9 @@
       }
       h+="<h3 style='margin-top:16px'>Kalender adaptif · 7 hari ke depan</h3>";
       var todayDay=today.getDay();
-      schedule.forEach(function(x){
-        var offset=(x.day-todayDay+7)%7,d=new Date(today);d.setDate(d.getDate()+offset);
+      var calendar=schedule.map(function(x){return {item:x,offset:(x.day-todayDay+7)%7};}).sort(function(a,b){return a.offset-b.offset;});
+      calendar.forEach(function(entry){
+        var x=entry.item,offset=entry.offset,d=new Date(today);d.setDate(d.getDate()+offset);
         var key=dayKey(d),dateLabel=String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0");
         var done=activities.filter(function(a){var ad=dateOf(a);return ad&&dayKey(ad)===key;});
         var detail;
