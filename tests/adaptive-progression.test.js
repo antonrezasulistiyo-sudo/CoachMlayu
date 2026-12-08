@@ -94,7 +94,7 @@ test("app loads progression module before Endurance Bridge and refreshes PWA cac
  const sw=fs.readFileSync(require.resolve("../sw.js"),"utf8");
  assert.ok(html.indexOf('src="adaptive-progression.js"')<html.indexOf('src="endurance-bridge.js"'));
  assert.match(html,/AdaptiveProgression\.evaluate/);
- assert.match(sw,/run-plan-v53/);
+ assert.match(sw,/run-plan-v54/);
  assert.match(sw,/adaptive-progression\.js/);
 });
 
