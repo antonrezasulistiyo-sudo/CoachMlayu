@@ -40,9 +40,9 @@
   var painMax=week.reduce(function(m,a){return Math.max(m,a.painDuring===null?0:a.painDuring,a.painAfter===null?0:a.painAfter);},0);
   var evals=week.filter(function(a){return a.rpe!==null;});
   var rpeMean=evals.length?evals.reduce(function(s,a){return s+a.rpe;},0)/evals.length:null;
-  var weak=week.filter(function(a){return /^(sangat lemah|lemah)$/i.test(a.feeling);}).length;
+  var weak=week.filter(function(a){return /^(sangat lemah|lemah)$/i.test(a.feeling);}).length,feelingCount=week.filter(function(a){return !!String(a.feeling||"").trim();}).length;
   var runsOk=week.length>=3,painComplete=week.length>0&&painMissing===0,painOk=painComplete&&painMax<=1;
-  var rpeOk=evals.length>=2&&rpeMean<=5,feelingOk=weak===0,loadKnown=priorKm>0,loadOk=loadKnown&&ratio<=1.10;
+  var rpeOk=evals.length>=2&&rpeMean<=5,feelingOk=feelingCount>=2&&weak===0,loadKnown=priorKm>0,loadOk=loadKnown&&ratio<=1.10;
   var sleep=num(check.sl),fatigue=num(check.fatigue),painNow=Math.max.apply(null,[num(check.pain),num(check.painDuring),num(check.painAfter)].filter(function(v){return v!==null;}).concat([0]));
   var rest=painNow>=4||painMax>=4||fatigue!==null&&fatigue>=8;
   var modify=painNow>=2||fatigue!==null&&fatigue>=6||sleep!==null&&sleep>0&&sleep<5.5||painMax>=2||weak>=2||ratio!==null&&ratio>=1.30;
@@ -51,7 +51,7 @@
   if(!painComplete)blockers.push("catatan nyeri saat dan setelah setiap lari belum lengkap");
   else if(painMax>1)blockers.push("nyeri tertinggi melebihi 1/10");
   if(!rpeOk)blockers.push("minimal 2 Self Evaluation dengan RPE rata-rata ≤5 belum terpenuhi");
-  if(!feelingOk)blockers.push("terdapat Feeling lemah");
+  if(feelingCount<2)blockers.push("Feeling Garmin belum tersedia pada minimal 2 evaluasi");else if(weak>0)blockers.push("terdapat Feeling lemah");
   if(!loadKnown)blockers.push("baseline 3 minggu belum tersedia");
   else if(ratio>1.10)blockers.push("volume minggu terakhir naik lebih dari 10% dari baseline");
   if(sleep!==null&&sleep>0&&sleep<5.5)blockers.push("tidur terakhir di bawah 5,5 jam");
@@ -67,7 +67,7 @@
    :action==="MODIFY"?"Respons tubuh atau beban memberi sinyal untuk mengurangi tuntutan dan meniadakan intensitas."
    :"Ambang keselamatan terlampaui; tunda lari dan evaluasi gejala.";
   if(input.phase==="recovery"||input.phase==="taper"||input.phase==="race-week"){action="MAINTAIN";delta=0;rationale="Fase recovery/taper/race week melindungi adaptasi; jangan menambah beban.";}
-  return {distance:String(input.distance||"bridge"),label:p.label,focus:p.focus,action:action,deltaPercent:delta,variable:variable,rationale:rationale,weekStart:dayKey(lastStart),metrics:{runs:week.length,km:km,minutes:mins,priorWeeklyKm:priorKm,priorWeeklyMinutes:priorMins,loadValue:loadNow,priorLoadValue:loadBase,loadUnit:useTime?"minutes":"km",elevationGain:elevation,priorWeeklyElevation:priorElevation,loadRatio:ratio,painMissing:painMissing,painMax:painMax,rpeCount:evals.length,rpeMean:rpeMean,weakFeelings:weak},evidence:{runs:runsOk,pain:painOk,rpe:rpeOk,feeling:feelingOk,load:loadOk},blockers:blockers};
+  return {distance:String(input.distance||"bridge"),label:p.label,focus:p.focus,action:action,deltaPercent:delta,variable:variable,rationale:rationale,weekStart:dayKey(lastStart),metrics:{runs:week.length,km:km,minutes:mins,priorWeeklyKm:priorKm,priorWeeklyMinutes:priorMins,loadValue:loadNow,priorLoadValue:loadBase,loadUnit:useTime?"minutes":"km",elevationGain:elevation,priorWeeklyElevation:priorElevation,loadRatio:ratio,painMissing:painMissing,painMax:painMax,rpeCount:evals.length,rpeMean:rpeMean,feelingCount:feelingCount,weakFeelings:weak},evidence:{runs:runsOk,pain:painOk,rpe:rpeOk,feeling:feelingOk,load:loadOk},blockers:blockers};
  }
  function render(result){
   if(!result)return "";
