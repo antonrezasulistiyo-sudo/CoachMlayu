@@ -52,6 +52,7 @@ test("calendar classifies planned workout descriptions correctly",()=>{
  const g=load();
  assert.equal(g.classify("E","easy aerobic"),"easy");
  assert.equal(g.classify("E","recovery easy"),"recovery");
+ assert.equal(g.classify("E","easy aerobic · recovery week"),"easy");
  assert.equal(g.classify("L","long easy"),"long");
  assert.equal(g.classify("Q","3×8 menit threshold terkontrol"),"threshold");
  assert.equal(g.classify("Q","5×1 km intervals"),"10k");
