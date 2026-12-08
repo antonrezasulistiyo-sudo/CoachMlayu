@@ -138,8 +138,8 @@ async function syncGarmin(){
   var rows=j.activities||[];
   var runs=rows.filter(function(a){if(window.EnduranceBridge&&typeof window.EnduranceBridge.isRun==="function")return window.EnduranceBridge.isRun(a);var t=a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();return k.indexOf("run")>-1||k.indexOf("trail")>-1||k.indexOf("treadmill")>-1;});
   // Garmin Personal API exposes activity Self Evaluation through the documented activity detail.
-  // Fetch only the six newest runs shown in Workout Feedback to keep API traffic modest.
-  var feedbackRuns=runs.slice().sort(function(a,b){return String(b.startTimeLocal||b.startTimeGMT||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||""));}).slice(0,6);
+  // Fetch only the eight newest runs shown in Workout Feedback to keep API traffic modest.
+  var feedbackRuns=runs.slice().sort(function(a,b){return String(b.startTimeLocal||b.startTimeGMT||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||""));}).slice(0,8);
   if(feedbackRuns.length){
    try{
     var ids=feedbackRuns.map(function(a){return String(a.activityId||a.activityIdPk||a.id||"");}).filter(function(x){return /^\d{1,20}$/.test(x);});
@@ -498,7 +498,7 @@ function cv(){
 }
 function latestWorkoutActivityReference(){
  var acts=S.garminSnapshot&&Array.isArray(S.garminSnapshot.activities)?S.garminSnapshot.activities:[];
- var sorted=acts.slice().filter(function(a){var t=a&&a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();return k.indexOf("run")>=0||k.indexOf("trail")>=0||k.indexOf("treadmill")>=0;}).sort(function(a,b){return String(b.startTimeLocal||b.startTimeGMT||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||""));});
+ var sorted=acts.slice().filter(function(a){if(window.EnduranceBridge&&typeof window.EnduranceBridge.isRun==="function")return window.EnduranceBridge.isRun(a);var t=a&&a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();return k.indexOf("run")>=0||k.indexOf("trail")>=0||k.indexOf("treadmill")>=0;}).sort(function(a,b){return String(b.startTimeLocal||b.startTimeGMT||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||""));});
  var a=sorted[0];if(!a)return null;var raw=String(a.startTimeLocal||a.startTimeGMT||""),stamp=Date.parse(raw);
  if(!isFinite(stamp)||Date.now()-stamp>48*3600000||stamp>Date.now()+6*3600000)return null;
  var id=String(a.activityId||a.activityIdPk||a.id||"");if(!id)return null;
