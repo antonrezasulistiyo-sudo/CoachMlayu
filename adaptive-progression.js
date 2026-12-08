@@ -35,7 +35,7 @@
   var prior=activities.filter(function(a){return a.date>=priorStart&&a.date<lastStart;});
   var km=week.reduce(function(s,a){return s+a.km;},0),mins=week.reduce(function(s,a){return s+a.minutes;},0);
   var priorKm=prior.reduce(function(s,a){return s+a.km;},0)/3,priorMins=prior.reduce(function(s,a){return s+a.minutes;},0)/3;
-  var ratio=priorKm>0?km/priorKm:null;
+  var isUltra=p.label==="Ultra",loadNow=isUltra&&mins>0?mins:km,loadBase=isUltra&&priorMins>0?priorMins:priorKm,ratio=loadBase>0?loadNow/loadBase:null;
   var painMissing=week.filter(function(a){return a.painDuring===null||a.painAfter===null;}).length;
   var painMax=week.reduce(function(m,a){return Math.max(m,a.painDuring===null?0:a.painDuring,a.painAfter===null?0:a.painAfter);},0);
   var evals=week.filter(function(a){return a.rpe!==null;});
@@ -59,7 +59,7 @@
   if(painNow>=2)blockers.push("nyeri check-in perlu dipantau");
   var evidence=runsOk&&painOk&&rpeOk&&feelingOk&&loadOk;
   var action=rest?"REST":modify?"MODIFY":evidence?"PROGRESS":"MAINTAIN";
-  var delta=action==="PROGRESS"?p.step:0;
+  var delta=action==="PROGRESS"?(p.label==="Endurance Bridge"?Math.min(p.maxStep,Math.max(1,Number(input.stableWeeks)||1)*p.step):p.step):0;
   var variable=p.axis;
   var rationale=action==="PROGRESS"
    ?"Minggu lengkap memenuhi kriteria; evaluasi progresi kecil pada satu variabel saja."
@@ -67,14 +67,14 @@
    :action==="MODIFY"?"Respons tubuh atau beban memberi sinyal untuk mengurangi tuntutan dan meniadakan intensitas."
    :"Ambang keselamatan terlampaui; tunda lari dan evaluasi gejala.";
   if(input.phase==="recovery"||input.phase==="taper"||input.phase==="race-week"){action="MAINTAIN";delta=0;rationale="Fase recovery/taper/race week melindungi adaptasi; jangan menambah beban.";}
-  return {distance:String(input.distance||"bridge"),label:p.label,focus:p.focus,action:action,deltaPercent:delta,variable:variable,rationale:rationale,weekStart:dayKey(lastStart),metrics:{runs:week.length,km:km,minutes:mins,priorWeeklyKm:priorKm,priorWeeklyMinutes:priorMins,loadRatio:ratio,painMissing:painMissing,painMax:painMax,rpeCount:evals.length,rpeMean:rpeMean,weakFeelings:weak},evidence:{runs:runsOk,pain:painOk,rpe:rpeOk,feeling:feelingOk,load:loadOk},blockers:blockers};
+  return {distance:String(input.distance||"bridge"),label:p.label,focus:p.focus,action:action,deltaPercent:delta,variable:variable,rationale:rationale,weekStart:dayKey(lastStart),metrics:{runs:week.length,km:km,minutes:mins,priorWeeklyKm:priorKm,priorWeeklyMinutes:priorMins,loadValue:loadNow,priorLoadValue:loadBase,loadUnit:isUltra&&mins>0?"minutes":"km",loadRatio:ratio,painMissing:painMissing,painMax:painMax,rpeCount:evals.length,rpeMean:rpeMean,weakFeelings:weak},evidence:{runs:runsOk,pain:painOk,rpe:rpeOk,feeling:feelingOk,load:loadOk},blockers:blockers};
  }
  function render(result){
   if(!result)return "";
   var labels={PROGRESS:"PROGRESS · evaluasi kenaikan kecil",MAINTAIN:"MAINTAIN · pertahankan beban",MODIFY:"MODIFY · kurangi tuntutan",REST:"REST · tunda lari"};
   var html="<section class='card'><h3>Adaptive Progression Engine · "+result.label+"</h3><div class='warn "+(result.action==="PROGRESS"?"ok":result.action==="REST"?"bad":"")+""><b>"+labels[result.action]+"</b><br>"+result.rationale+"</div>";
   html+="<div class='ex'><b>Fokus progresi</b><span>"+result.focus+" · variabel: "+result.variable+(result.deltaPercent?" · kandidat kenaikan +"+result.deltaPercent+"%":" · tidak ada kenaikan minggu ini")+"</span></div>";
-  html+="<div class='ex'><b>Audit minggu lengkap · "+result.weekStart+"</b><span>"+result.metrics.runs+" lari · "+result.metrics.km.toFixed(1)+" km · "+(result.metrics.loadRatio===null?"baseline belum cukup":result.metrics.loadRatio.toFixed(2)+"× baseline")+"</span></div>";
+  html+="<div class='ex'><b>Audit minggu lengkap · "+result.weekStart+"</b><span>"+result.metrics.runs+" lari · "+result.metrics.km.toFixed(1)+" km · "+(result.metrics.loadRatio===null?"baseline belum cukup":result.metrics.loadRatio.toFixed(2)+"× baseline "+(result.metrics.loadUnit==="minutes"?"durasi":"volume"))+"</span></div>";
   if(result.blockers.length)html+="<div class='ex'><b>Yang masih menghambat progresi</b>"+result.blockers.map(function(x){return "<span>• "+x+"</span>";}).join("")+"</div>";
   html+="<div class='src'>Progresi dievaluasi setiap minggu, bukan kewajiban menaikkan beban. Rekomendasi tidak mengubah program tersimpan. Ultra dinilai terutama dari durasi/time-on-feet dan elevasi bila tersedia; kilometer bukan satu-satunya ukuran. Ambang ini heuristik pemantauan, bukan jaminan bebas cedera.</div></section>";
   return html;
