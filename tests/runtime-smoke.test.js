@@ -27,15 +27,16 @@ test("Program view keeps key decisions visible and collapses supporting Garmin d
  const html=read("index.html");
  const bridge=read("endurance-bridge.js");
  const intelligence=read("coach-intelligence.js");
- assert.match(html,/<details class='compact-panel'><summary><b>Detail check-in harian<\\/b>/);
- assert.match(html,/<summary><b>Tren latihan Garmin<\\/b>/);
- assert.match(html,/<summary><b>Workout Feedback<\\/b>/);
- assert.match(html,/<summary><b>Rambu anti-overtraining<\\/b>/);
- assert.match(bridge,/<b>[^<]*<\\/b><br>/);
- assert.match(bridge,/<b>Detail Endurance Bridge<\\/b>/);
- assert.match(intelligence,/<b>[^<]*<\\/b><br>/);
- assert.match(intelligence,/<b>Analisis Garmin lebih lengkap<\\/b>/);
- assert.match(html,/run-plan-v50/);
+ assert.ok(html.includes("<details id='panel-checkin' class='compact-panel'><summary><b>Detail check-in harian</b>"));
+ assert.ok(html.includes("<summary><b>Tren latihan Garmin</b>"));
+ assert.ok(html.includes("<summary><b>Workout Feedback</b>"));
+ assert.ok(html.includes("<summary><b>Rambu anti-overtraining</b>"));
+ assert.ok(bridge.includes("<b>Detail Endurance Bridge</b>"));
+ assert.ok(intelligence.includes("<b>Analisis Garmin lebih lengkap</b>"));
+ assert.ok(bridge.indexOf("class='warn")<bridge.indexOf("<details id='panel-bridge-details'"),"bridge recommendation remains before collapsed detail");
+ assert.ok(intelligence.indexOf("class='warn")<intelligence.indexOf("<details id='panel-adaptive-details'"),"adaptive recommendation remains before collapsed detail");
+ assert.match(html,/querySelectorAll\("details\.compact-panel\[open\]"\)/,"expanded panels stay open after inline check-in updates");
+ assert.match(read("sw.js"),/run-plan-v50/);
 });
 
 test("Garmin detail sync, endpoint limit, and feedback panel share an eight-activity contract",()=>{
