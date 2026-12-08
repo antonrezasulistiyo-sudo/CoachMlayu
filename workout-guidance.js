@@ -45,9 +45,9 @@
  function build(input){
   input=input||{};var kind=input.kind||"easy",p=input.paces||{},zones=input.hrZones||null;
   var pace="",hrZone="",rpe="",cue="";
-  if(kind==="rest")return {kind:kind,pace:"Tidak ada target pace",hr:"Tidak ada target HR",rpe:"—",cue:"Istirahat atau mobilitas ringan sesuai kenyamanan."};
-  if(kind==="race")return {kind:kind,pace:"Ikuti strategi race yang disimpan",hr:"Pantau respons; jangan mengejar HR/pace saat kondisi tidak mendukung",rpe:"Terkontrol sesuai strategi race",cue:"Mulai konservatif dan sesuaikan dengan rute, cuaca, serta kondisi tubuh."};
-  if(kind==="easy"){pace=p.easy||"";hrZone="Z2";rpe="3–4/10";cue="Bisa berbicara dalam kalimat penuh; turunkan pace bila HR melewati batas easy pribadi.";}
+  if(kind==="rest")return {kind:kind,pace:"Tidak ada target pace",hr:"Tidak ada target HR",hrSource:"—",rpe:"—",cue:"Istirahat atau mobilitas ringan sesuai kenyamanan."};
+  if(kind==="race")return {kind:kind,pace:"Ikuti strategi race yang disimpan",hr:"Pantau respons; jangan mengejar HR/pace saat kondisi tidak mendukung",hrSource:input.hrSource||"zona HR pribadi",rpe:"Terkontrol sesuai strategi race",cue:"Mulai konservatif dan sesuaikan dengan rute, cuaca, serta kondisi tubuh."};
+  if(kind==="easy"){pace=p.easy?(String(p.easy).indexOf("/km")>-1?p.easy:p.easy+"/km"):"";hrZone="Z2";rpe="3–4/10";cue="Bisa berbicara dalam kalimat penuh; turunkan pace bila HR melewati batas easy pribadi.";}
   else if(kind==="recovery"){pace=range(p.easy,15,30);hrZone="Z1";rpe="2–3/10";cue="Sangat ringan dan terasa pulih; boleh lebih lambat atau run-walk.";}
   else if(kind==="long"){pace=range(p.easy,0,15);hrZone="Z2";rpe="3–4/10";cue="Tetap conversational; HR bukan untuk dikejar dan usahakan tidak masuk Z3 berkepanjangan.";}
   else if(kind==="steady"){pace=range(p.mp,30,60);hrZone="Z3";rpe="5/10";cue="Mantap tetapi masih terkendali; bukan tempo keras.";}
@@ -57,7 +57,7 @@
   else if(kind==="marathon"){pace=range(p.mp,-5,10);hrZone="Z3";rpe="5–6/10";cue="Marathon effort terkendali; bukan target pace wajib, terutama saat panas atau tanjakan.";}
   else if(kind==="hills"){pace="Berbasis usaha · abaikan pace/km";hrZone="Z3–Z4";rpe="7–8/10";cue="Jaga langkah dan usaha; turunan tetap ringan, jangan mengejar kecepatan.";}
   else {pace=p.easy||"";hrZone="Z2";rpe="3–4/10";cue="Gunakan talk test dan kendalikan usaha.";}
-  return {kind:kind,pace:pace||"Tidak ditetapkan · gunakan effort",hr:hrText(hrZone,zones),rpe:rpe,cue:cue};
+  return {kind:kind,pace:pace||"Tidak ditetapkan · gunakan effort",hr:hrText(hrZone,zones),hrSource:input.hrSource||"zona HR pribadi",rpe:rpe,cue:cue};
  }
  global.WorkoutGuidance={build:build,classify:classify,zoneFloors:zoneFloors};
 })(window);
