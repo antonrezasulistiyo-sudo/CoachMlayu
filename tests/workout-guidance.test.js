@@ -13,7 +13,7 @@ const zones=[124,138,152,166,180];
 test("easy, recovery and long runs expose distinct pace, HR and RPE targets",()=>{
  const g=load();
  const easy=g.build({kind:"easy",paces,hrZones:zones});
- assert.equal(easy.pace,"7:18–7:48");
+ assert.equal(easy.pace,"7:18–7:48/km");
  assert.match(easy.hr,/Z2 · 138–151 bpm/);
  assert.equal(easy.rpe,"3–4/10");
  const recovery=g.build({kind:"recovery",paces,hrZones:zones});
