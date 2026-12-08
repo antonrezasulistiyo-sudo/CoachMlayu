@@ -24,6 +24,7 @@
  function hrText(zone,zones){
   var f=zoneFloors(zones);if(!f)return "Belum tersedia · gunakan talk test dan RPE";
   var map={Z1:"Z1 · ≤"+(f[1]-1)+" bpm",Z2:"Z2 · "+f[1]+"–"+(f[2]-1)+" bpm",Z3:"Z3 · "+f[2]+"–"+(f[3]-1)+" bpm",Z4:"Z4 · "+f[3]+"–"+(f[4]-1)+" bpm",Z5:"Z5 · ≥"+f[4]+" bpm"};
+  if(zone==="Z1–Z2")return "Z1–Z2 · "+f[0]+"–"+(f[2]-1)+" bpm";
   if(zone==="Z3–Z4")return "Z3–Z4 · "+f[2]+"–"+(f[4]-1)+" bpm";
   if(zone==="Z4–Z5")return "Z4–Z5 · ≥"+f[3]+" bpm";
   return map[zone]||"Tidak dijadikan target";
@@ -48,7 +49,14 @@
  }
  function build(input){
   input=input||{};var kind=input.kind||"easy",p=input.paces||{},zones=input.hrZones||null;
-  var pace="",hrZone="",rpe="",cue="";
+  var pace="",hrZone="",rpe="",cue="",action=String(input.adaptiveAction||"").toUpperCase();
+  if(action==="REST")return {kind:"rest",adaptiveAction:action,pace:"Tidak ada target pace · istirahat",hr:"Tidak ada target HR",hrSource:"—",rpe:"—",cue:"Adaptive Readiness: tunda sesi lari. Evaluasi gejala; jangan mengganti sesi yang terlewat dengan latihan tambahan."};
+  if(action==="MODIFY"){
+   var quality=["steady","threshold","10k","5k","marathon","hills"].indexOf(kind)>-1;
+   var baseEasy=range(p.easy,15,30);
+   var f=zoneFloors(zones);
+   return {kind:quality?"recovery":"easy",adaptiveAction:action,pace:baseEasy||"Easy sangat ringan · tanpa target pace",hr:quality?hrText("Z1",zones):hrText("Z1–Z2",zones),hrSource:input.hrSource||"zona HR pribadi",rpe:"2–3/10",cue:quality?"Adaptive Readiness MODIFY: tunda tempo/interval/MP/hill. Ganti dengan istirahat atau 20–40 menit sangat ringan hanya jika berjalan normal, nyeri tidak meningkat, dan pemanasan nyaman.": "Adaptive Readiness MODIFY: turunkan tuntutan; pace boleh lebih lambat dari rentang ini. Hentikan bila gejala bertambah.",};
+  }
   if(kind==="rest")return {kind:kind,pace:"Tidak ada target pace",hr:"Tidak ada target HR",hrSource:"—",rpe:"—",cue:"Istirahat atau mobilitas ringan sesuai kenyamanan."};
   if(kind==="race")return {kind:kind,pace:"Ikuti strategi race yang disimpan",hr:"Pantau respons; jangan mengejar HR/pace saat kondisi tidak mendukung",hrSource:input.hrSource||"zona HR pribadi",rpe:"Terkontrol sesuai strategi race",cue:"Mulai konservatif dan sesuaikan dengan rute, cuaca, serta kondisi tubuh."};
   if(kind==="easy"){pace=p.easy?(String(p.easy).indexOf("/km")>-1?p.easy:p.easy+"/km"):"";hrZone="Z2";rpe="3–4/10";cue="Bisa berbicara dalam kalimat penuh; turunkan pace bila HR melewati batas easy pribadi.";}
@@ -61,7 +69,7 @@
   else if(kind==="marathon"){pace=range(p.mp,-5,10);hrZone="Z3";rpe="5–6/10";cue="Marathon effort terkendali; bukan target pace wajib, terutama saat panas atau tanjakan.";}
   else if(kind==="hills"){pace="Berbasis usaha · abaikan pace/km";hrZone="Z3–Z4";rpe="7–8/10";cue="Jaga langkah dan usaha; turunan tetap ringan, jangan mengejar kecepatan.";}
   else {pace=p.easy||"";hrZone="Z2";rpe="3–4/10";cue="Gunakan talk test dan kendalikan usaha.";}
-  return {kind:kind,pace:pace||"Tidak ditetapkan · gunakan effort",hr:hrText(hrZone,zones),hrSource:input.hrSource||"zona HR pribadi",rpe:rpe,cue:cue};
+  return {kind:kind,adaptiveAction:action||"MAINTAIN",pace:pace||"Tidak ditetapkan · gunakan effort",hr:hrText(hrZone,zones),hrSource:input.hrSource||"zona HR pribadi",rpe:rpe,cue:(action==="PROGRESS"?"Adaptive Readiness PROGRESS: pace tetap mengikuti target race; progresi hanya pada dosis latihan yang disetujui. ":action==="MAINTAIN"?"Adaptive Readiness MAINTAIN: pertahankan dosis; jangan mempercepat pace. ":"")+cue};
  }
  global.WorkoutGuidance={build:build,classify:classify,zoneFloors:zoneFloors};
 })(window);
