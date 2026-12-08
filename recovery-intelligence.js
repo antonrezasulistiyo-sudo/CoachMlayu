@@ -24,6 +24,7 @@
   function mean(a){return a.length?a.reduce(function(x,y){return x+y;},0)/a.length:null;}
   function median(a){if(!a.length)return null;var b=a.slice().sort(function(x,y){return x-y;});var m=Math.floor(b.length/2);return b.length%2?b[m]:(b[m-1]+b[m])/2;}
   function fmt(n,d){return n==null?"—":Number(n).toFixed(d==null?1:d);}
+  function isRun(a){return global.EnduranceBridge&&typeof global.EnduranceBridge.isRun==="function"?global.EnduranceBridge.isRun(a):/run|trail|treadmill/i.test(String(a&&(a.activityType&&(a.activityType.typeKey||a.activityType.typeName)||a.activityTypeKey||a.sportType)||""));}
   function render(payload,activities,selfState,feedback){
     if(!payload||!payload.sources)return "";
     var src=payload.sources;
@@ -58,14 +59,13 @@
     }else metrics.push(["Resting HR","Belum cukup sampel","Field resting HR perlu tersedia pada ringkasan harian."]);
     var now=new Date(),weekStart=new Date(now);weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-6);
     var runKm=(activities||[]).reduce(function(s,a){
-      var type=a.activityType||{},k=String(type.typeKey||type.typeName||"").toLowerCase();
       var d=String(a.startTimeLocal||a.startTimeGMT||"").slice(0,10);
-      return s+((d>=weekStart.toISOString().slice(0,10)&&(k.indexOf("run")>=0||k.indexOf("trail")>=0||k.indexOf("treadmill")>=0))?(Number(a.distance)||0)/1000:0);
+      return s+((d>=weekStart.toISOString().slice(0,10)&&isRun(a))?(Number(a.distance)||0)/1000:0);
     },0);
     var prevStart=new Date(weekStart);prevStart.setDate(prevStart.getDate()-21);
     var prevKm=(activities||[]).reduce(function(s,a){
-      var type=a.activityType||{},k=String(type.typeKey||type.typeName||"").toLowerCase(),d=String(a.startTimeLocal||a.startTimeGMT||"").slice(0,10);
-      return s+(d>=prevStart.toISOString().slice(0,10)&&d<weekStart.toISOString().slice(0,10)&&(k.indexOf("run")>=0||k.indexOf("trail")>=0||k.indexOf("treadmill")>=0)?(Number(a.distance)||0)/1000:0);
+      var d=String(a.startTimeLocal||a.startTimeGMT||"").slice(0,10);
+      return s+(d>=prevStart.toISOString().slice(0,10)&&d<weekStart.toISOString().slice(0,10)&&isRun(a)?(Number(a.distance)||0)/1000:0);
     },0);
     if(runKm>0&&prevKm>0){
       var baseline=prevKm/3,ratio=runKm/baseline;
@@ -73,7 +73,7 @@
       if(ratio>=1.5)flags.push({level:"warn",text:"Volume 7 hari sekitar "+ratio.toFixed(2)+"× rata-rata mingguan 3 minggu sebelumnya. Tinjau konteks dan respons tubuh."});
     }else metrics.push(["Volume lari","Belum cukup data","Perlu aktivitas lari pada minggu ini dan periode pembanding."]);
     // Match subjective feedback and Garmin Self Evaluation to the newest run by activity ID.
-    var runs=(activities||[]).filter(function(a){var t=a.activityType||{},k=String(t.typeKey||t.typeName||t.sportType||"").toLowerCase();return k.indexOf("run")>=0||k.indexOf("trail")>=0||k.indexOf("treadmill")>=0;}).slice().sort(function(a,b){return String(b.startTimeLocal||b.startTimeGMT||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||""));});
+    var runs=(activities||[]).filter(isRun).slice().sort(function(a,b){return String(b.startTimeLocal||b.startTimeGMT||"").localeCompare(String(a.startTimeLocal||a.startTimeGMT||""));});
     var latestRun=runs[0]||null,latestId=latestRun?String(latestRun.activityId||latestRun.activityIdPk||latestRun.id||""):"";
     var latestFeedback=latestId&&feedback?feedback[latestId]||null:null;
     var evaluation=latestRun&&latestRun.garminSelfEvaluation||{};
