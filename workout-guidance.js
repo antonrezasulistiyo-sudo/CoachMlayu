@@ -32,7 +32,7 @@
   var t=String(type||"").toUpperCase(),d=String(description||"").toLowerCase();
   if(t==="R"||/\brest\b|istirahat penuh|tanpa lari/.test(d))return "rest";
   if(/hari race|race day/.test(d))return "race";
-  if(/recovery/.test(d)||t==="RECOVERY")return "recovery";
+  if(/recovery easy|recovery run|recovery jog/.test(d)||t==="RECOVERY")return "recovery";
   if(/tanjakan|hill repeat/.test(d))return "hills";
   if(/marathon effort|\bmp\b/.test(d))return "marathon";
   if(/600 m|1 km|interval|repetisi/.test(d))return /600 m|4×1 km/.test(d)?"5k":"10k";
