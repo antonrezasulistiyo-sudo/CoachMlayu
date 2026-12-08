@@ -27,7 +27,7 @@
   input=input||{};var today=parseDay(input.today)||new Date();today.setHours(0,0,0,0);
   var p=profile(input.distance),feedback=input.feedback||{},check=input.checkin||{},activities=(Array.isArray(input.activities)?input.activities:[]).filter(isRun).map(function(a){
    var id=String(a.activityId||a.activityIdPk||a.id||""),f=feedback[id]||{},g=a.garminSelfEvaluation||{},d=parseDay(dateKey(a));
-   return {id:id,date:d,km:(num(a.distance)||0)/1000,minutes:(num(a.duration||a.elapsedDuration)||0)/60,painDuring:num(f.painDuring),painAfter:num(f.painAfter),rpe:g.available&&g.evaluated?num(g.rpe):null,feeling:g.available&&g.evaluated?String(g.feeling||""):""};
+   return {id:id,date:d,km:(num(a.distance)||0)/1000,minutes:(num(a.duration||a.elapsedDuration)||0)/60,elevation:num(a.totalElevationGainInMeters||a.totalElevationGain||a.elevationGain),painDuring:num(f.painDuring),painAfter:num(f.painAfter),rpe:g.available&&g.evaluated?num(g.rpe):null,feeling:g.available&&g.evaluated?String(g.feeling||""):""};
   }).filter(function(a){return a.date&&a.date<=today;}).sort(function(a,b){return b.date-a.date;});
   var thisMonday=monday(today),lastStart=new Date(thisMonday);lastStart.setDate(lastStart.getDate()-7);
   var priorStart=new Date(lastStart);priorStart.setDate(priorStart.getDate()-21);
@@ -35,7 +35,7 @@
   var prior=activities.filter(function(a){return a.date>=priorStart&&a.date<lastStart;});
   var km=week.reduce(function(s,a){return s+a.km;},0),mins=week.reduce(function(s,a){return s+a.minutes;},0);
   var priorKm=prior.reduce(function(s,a){return s+a.km;},0)/3,priorMins=prior.reduce(function(s,a){return s+a.minutes;},0)/3;
-  var isUltra=p.label==="Ultra",loadNow=isUltra&&mins>0?mins:km,loadBase=isUltra&&priorMins>0?priorMins:priorKm,ratio=loadBase>0?loadNow/loadBase:null;
+  var isUltra=p.label==="Ultra",useTime=isUltra&&mins>0&&priorMins>0,loadNow=useTime?mins:km,loadBase=useTime?priorMins:priorKm,ratio=loadBase>0?loadNow/loadBase:null,elevation=week.reduce(function(s,a){return s+(a.elevation||0);},0),priorElevation=prior.reduce(function(s,a){return s+(a.elevation||0);},0)/3;
   var painMissing=week.filter(function(a){return a.painDuring===null||a.painAfter===null;}).length;
   var painMax=week.reduce(function(m,a){return Math.max(m,a.painDuring===null?0:a.painDuring,a.painAfter===null?0:a.painAfter);},0);
   var evals=week.filter(function(a){return a.rpe!==null;});
@@ -67,14 +67,14 @@
    :action==="MODIFY"?"Respons tubuh atau beban memberi sinyal untuk mengurangi tuntutan dan meniadakan intensitas."
    :"Ambang keselamatan terlampaui; tunda lari dan evaluasi gejala.";
   if(input.phase==="recovery"||input.phase==="taper"||input.phase==="race-week"){action="MAINTAIN";delta=0;rationale="Fase recovery/taper/race week melindungi adaptasi; jangan menambah beban.";}
-  return {distance:String(input.distance||"bridge"),label:p.label,focus:p.focus,action:action,deltaPercent:delta,variable:variable,rationale:rationale,weekStart:dayKey(lastStart),metrics:{runs:week.length,km:km,minutes:mins,priorWeeklyKm:priorKm,priorWeeklyMinutes:priorMins,loadValue:loadNow,priorLoadValue:loadBase,loadUnit:isUltra&&mins>0?"minutes":"km",loadRatio:ratio,painMissing:painMissing,painMax:painMax,rpeCount:evals.length,rpeMean:rpeMean,weakFeelings:weak},evidence:{runs:runsOk,pain:painOk,rpe:rpeOk,feeling:feelingOk,load:loadOk},blockers:blockers};
+  return {distance:String(input.distance||"bridge"),label:p.label,focus:p.focus,action:action,deltaPercent:delta,variable:variable,rationale:rationale,weekStart:dayKey(lastStart),metrics:{runs:week.length,km:km,minutes:mins,priorWeeklyKm:priorKm,priorWeeklyMinutes:priorMins,loadValue:loadNow,priorLoadValue:loadBase,loadUnit:useTime?"minutes":"km",elevationGain:elevation,priorWeeklyElevation:priorElevation,loadRatio:ratio,painMissing:painMissing,painMax:painMax,rpeCount:evals.length,rpeMean:rpeMean,weakFeelings:weak},evidence:{runs:runsOk,pain:painOk,rpe:rpeOk,feeling:feelingOk,load:loadOk},blockers:blockers};
  }
  function render(result){
   if(!result)return "";
   var labels={PROGRESS:"PROGRESS · evaluasi kenaikan kecil",MAINTAIN:"MAINTAIN · pertahankan beban",MODIFY:"MODIFY · kurangi tuntutan",REST:"REST · tunda lari"};
   var html="<section class='card'><h3>Adaptive Progression Engine · "+result.label+"</h3><div class='warn "+(result.action==="PROGRESS"?"ok":result.action==="REST"?"bad":"")+"'><b>"+labels[result.action]+"</b><br>"+result.rationale+"</div>";
   html+="<div class='ex'><b>Fokus progresi</b><span>"+result.focus+" · variabel: "+result.variable+(result.deltaPercent?" · kandidat kenaikan +"+result.deltaPercent+"%":" · tidak ada kenaikan minggu ini")+"</span></div>";
-  html+="<div class='ex'><b>Audit minggu lengkap · "+result.weekStart+"</b><span>"+result.metrics.runs+" lari · "+result.metrics.km.toFixed(1)+" km · "+(result.metrics.loadRatio===null?"baseline belum cukup":result.metrics.loadRatio.toFixed(2)+"× baseline "+(result.metrics.loadUnit==="minutes"?"durasi":"volume"))+"</span></div>";
+  html+="<div class='ex'><b>Audit minggu lengkap · "+result.weekStart+"</b><span>"+result.metrics.runs+" lari · "+result.metrics.km.toFixed(1)+" km · "+(result.metrics.loadRatio===null?"baseline belum cukup":result.metrics.loadRatio.toFixed(2)+"× baseline "+(result.metrics.loadUnit==="minutes"?"durasi":"volume"))+(result.label==="Ultra"&&result.metrics.elevationGain>0?" · elevasi "+Math.round(result.metrics.elevationGain)+" m":"")+"</span></div>";
   if(result.blockers.length)html+="<div class='ex'><b>Yang masih menghambat progresi</b>"+result.blockers.map(function(x){return "<span>• "+x+"</span>";}).join("")+"</div>";
   html+="<div class='src'>Progresi dievaluasi setiap minggu, bukan kewajiban menaikkan beban. Rekomendasi tidak mengubah program tersimpan. Ultra dinilai terutama dari durasi/time-on-feet dan elevasi bila tersedia; kilometer bukan satu-satunya ukuran. Ambang ini heuristik pemantauan, bukan jaminan bebas cedera.</div></section>";
   return html;
