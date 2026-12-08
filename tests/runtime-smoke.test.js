@@ -23,6 +23,21 @@ test("all frontend scripts and the inline application script parse",()=>{
  for(const file of scripts)assert.ok(sw.includes('"'+file+'"'),file+" must be included in the PWA cache");
 });
 
+test("Program view keeps key decisions visible and collapses supporting Garmin detail",()=>{
+ const html=read("index.html");
+ const bridge=read("endurance-bridge.js");
+ const intelligence=read("coach-intelligence.js");
+ assert.match(html,/<details class='compact-panel'><summary><b>Detail check-in harian<\\/b>/);
+ assert.match(html,/<summary><b>Tren latihan Garmin<\\/b>/);
+ assert.match(html,/<summary><b>Workout Feedback<\\/b>/);
+ assert.match(html,/<summary><b>Rambu anti-overtraining<\\/b>/);
+ assert.match(bridge,/<b>[^<]*<\\/b><br>/);
+ assert.match(bridge,/<b>Detail Endurance Bridge<\\/b>/);
+ assert.match(intelligence,/<b>[^<]*<\\/b><br>/);
+ assert.match(intelligence,/<b>Analisis Garmin lebih lengkap<\\/b>/);
+ assert.match(html,/run-plan-v50/);
+});
+
 test("Garmin detail sync, endpoint limit, and feedback panel share an eight-activity contract",()=>{
  const html=read("index.html");
  const endpoint=read("api/garmin/activity-feedback.js");
