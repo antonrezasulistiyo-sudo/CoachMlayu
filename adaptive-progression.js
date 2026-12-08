@@ -67,7 +67,7 @@
    :action==="MAINTAIN"?"Data belum cukup atau beban belum stabil; pertahankan dosis dan lengkapi pencatatan."
    :action==="MODIFY"?"Respons tubuh atau beban memberi sinyal untuk mengurangi tuntutan dan meniadakan intensitas."
    :"Ambang keselamatan terlampaui; tunda lari dan evaluasi gejala.";
-  if(input.phase==="recovery"||input.phase==="taper"||input.phase==="race-week"){action="MAINTAIN";delta=0;rationale="Fase recovery/taper/race week melindungi adaptasi; jangan menambah beban.";}
+  if((input.phase==="recovery"||input.phase==="taper"||input.phase==="race-week")&&action==="PROGRESS"){action="MAINTAIN";delta=0;rationale="Fase recovery/taper/race week melindungi adaptasi; jangan menambah beban.";}
   return {distance:String(input.distance||"bridge"),label:p.label,focus:p.focus,guidance:p.guidance,action:action,deltaPercent:delta,variable:variable,rationale:rationale,weekStart:dayKey(lastStart),metrics:{runs:week.length,km:km,minutes:mins,priorWeeklyKm:priorKm,priorWeeklyMinutes:priorMins,loadValue:loadNow,priorLoadValue:loadBase,loadUnit:useTime?"minutes":"km",elevationGain:elevation,priorWeeklyElevation:priorElevation,loadRatio:ratio,painMissing:painMissing,painMax:painMax,rpeCount:evals.length,rpeMean:rpeMean,feelingCount:feelingCount,weakFeelings:weak},evidence:{runs:runsOk,pain:painOk,rpe:rpeOk,feeling:feelingOk,load:loadOk},blockers:blockers};
  }
  function render(result){
