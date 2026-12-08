@@ -94,7 +94,7 @@
     if(progression&&progression.action==="MODIFY")modify=true;
     var load=completedWeekLoad(activities,today),loadHigh=load.ratio!==null&&load.ratio>1.10;
     var progressionPct=progression&&progression.action==="PROGRESS"&&!stop&&!modify?progression.deltaPercent:0;
-    var mode=stop?"REST":modify?"MODIFY":"MAINTAIN";
+    var mode=stop?"REST":modify?"MODIFY":progressionPct?"PROGRESS":"MAINTAIN";
     var title=stop?"Tunda lari sementara":modify?"Endurance ringan · turunkan durasi":progressionPct?"Endurance progresif · naik bertahap":"Endurance maintenance · pertahankan konsistensi";
     var note=stop
       ?"Nyeri atau kelelahan melewati ambang pemantauan. Tidak ada sesi lari/long run; pilih istirahat. Jalan santai hanya bila tidak nyeri dan pola berjalan normal."
