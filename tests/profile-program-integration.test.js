@@ -165,3 +165,27 @@ test("marathon race week places event on its exact weekday and keeps three short
  assert.equal(days[2][1],"E");
  assert.equal(days[3][1],"R");
 });
+
+test("changing race target time recalculates pace anchors and rebuilds the saved plan",()=>{
+ const app=createApp(),c=app.context,s=c.S;
+ s.dist="42";s.goal="4:30";s.gp="";s.km=40;s.long=20;s.inj=[];s.race="";s.blockStart="";s.blockStartAuto=false;
+ c.mkPlan();
+ const oldEasy=vm.runInContext("PC('easy')",c);
+ const oldPlan=s.plan;
+ app.fillProfile();app.values["f-goal"].value="4:00";c.sv();
+ const newEasy=vm.runInContext("PC('easy')",c);
+ assert.notEqual(newEasy,oldEasy,"easy pace anchor responds to new race target");
+ assert.notEqual(s.plan,oldPlan,"a changed target creates a fresh plan");
+ assert.equal(s.plan.goal,"4:00");
+ assert.equal(s.planArchive.length,1,"previous plan is archived");
+});
+test("switching race distance resets the target to that distance default and recalculates pace",()=>{
+ const app=createApp(),c=app.context,s=c.S;
+ s.dist="42";s.goal="4:15";s.race="";s.blockStart="";s.blockStartAuto=false;
+ const marathonEasy=vm.runInContext("PC('easy')",c);
+ c.sd("10");
+ const tenKEasy=vm.runInContext("PC('easy')",c);
+ assert.equal(s.dist,"10");
+ assert.equal(s.goal,c.D["10"].g);
+ assert.notEqual(tenKEasy,marathonEasy);
+});
