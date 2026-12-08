@@ -128,7 +128,7 @@
     var h="<section class='card' style='margin-top:14px'><h3>Adaptive Training v2 · rekomendasi sesi</h3>";
     h+="<div class='warn "+color+"'><b>"+esc(x.action)+" · "+esc(x.title)+"</b><br>"+esc(x.advice)+"</div>";
     if(x.next)h+="<div class='ex'><b>Sesi terjadwal berikutnya · "+esc(x.next.day||"")+(x.next.type?" · "+esc(x.next.type):"")+"</b><span>"+esc(x.next.detail||"Jadwal tidak diubah otomatis.")+"</span></div>";
-    h+="<details class='compact-panel'><summary><b>Analisis Garmin lebih lengkap</b><span class='mu'>RPE, nyeri, pemulihan & beban</span></summary>";
+    h+="<details id='panel-adaptive-details' class='compact-panel'><summary><b>Analisis Garmin lebih lengkap</b><span class='mu'>RPE, nyeri, pemulihan & beban</span></summary>";
     h+="<div class='ex'><b>Adaptive review · "+a.runs.slice(0,4).length+" aktivitas terakhir</b>";
     if(!a.runs.length)h+="<span>Belum ada aktivitas lari. Sinkronkan Garmin untuk mulai membaca tren.</span>";
     a.runs.slice(0,4).forEach(function(q){
