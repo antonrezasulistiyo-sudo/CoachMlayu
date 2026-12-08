@@ -97,3 +97,17 @@ test("app loads progression module before Endurance Bridge and refreshes PWA cac
  assert.match(sw,/run-plan-v52/);
  assert.match(sw,/adaptive-progression\.js/);
 });
+
+test("ultra falls back to kilometer comparison rather than mixing minutes with kilometers",()=>{
+ const p=load(),base=stableActivities();
+ base.activities=base.activities.map(a=>a.startTimeLocal.slice(0,10)<"2026-11-30"?Object.assign({},a,{duration:0}):a);
+ const r=p.evaluate({distance:"ultra",today:"2026-12-07",activities:base.activities,feedback:base.feedback,checkin:ready});
+ assert.equal(r.metrics.loadUnit,"km");
+});
+test("ultra elevation is surfaced as context when Garmin activity data provides it",()=>{
+ const p=load(),base=stableActivities();
+ base.activities=base.activities.map(a=>Object.assign({},a,{totalElevationGainInMeters:120}));
+ const r=p.evaluate({distance:"ultra",today:"2026-12-07",activities:base.activities,feedback:base.feedback,checkin:ready});
+ assert.equal(r.metrics.elevationGain,360);
+ assert.match(p.render(r),/elevasi 360 m/);
+});
