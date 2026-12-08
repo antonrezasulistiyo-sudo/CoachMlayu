@@ -70,7 +70,7 @@ test("PWA loads workout guidance and both calendars render intensity targets",()
  assert.match(html,/workoutTargetHtml\(null,d\[2\]\)/);
  assert.match(html,/hrZones:S\.garminHrZones\|\|G\.hr\.z/);
  assert.match(bridge,/targetHtml\(x,data\)/);
- assert.match(sw,/run-plan-v53/);
+ assert.match(sw,/run-plan-v54/);
  assert.match(sw,/workout-guidance\.js/);
 });
 
