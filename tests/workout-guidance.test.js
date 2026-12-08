@@ -73,3 +73,40 @@ test("PWA loads workout guidance and both calendars render intensity targets",()
  assert.match(sw,/run-plan-v53/);
  assert.match(sw,/workout-guidance\.js/);
 });
+
+test("adaptive readiness keeps race pace anchors on progress and maintain",()=>{
+ const g=load();
+ ["PROGRESS","MAINTAIN"].forEach(action=>{
+  const x=g.build({kind:"easy",paces,hrZones:zones,adaptiveAction:action});
+  assert.equal(x.pace,"7:18–7:48/km",action);
+  assert.match(x.hr,/Z2/);
+  assert.equal(x.adaptiveAction,action);
+  assert.match(x.cue,/pace tetap mengikuti target race|pertahankan dosis/i);
+ });
+});
+test("MODIFY downgrades quality work and relaxes easy targets using personal HR zones",()=>{
+ const g=load();
+ const q=g.build({kind:"threshold",paces,hrZones:zones,adaptiveAction:"MODIFY"});
+ assert.equal(q.pace,"7:33–8:18/km");
+ assert.match(q.hr,/Z1/);
+ assert.equal(q.rpe,"2–3/10");
+ assert.match(q.cue,/tunda tempo\/interval\/MP\/hill/i);
+ const e=g.build({kind:"easy",paces,hrZones:zones,adaptiveAction:"MODIFY"});
+ assert.equal(e.pace,"7:33–8:18/km");
+ assert.match(e.hr,/Z1–Z2 · 124–151 bpm/);
+});
+test("REST readiness suppresses every running target including race effort",()=>{
+ const g=load();
+ ["easy","long","threshold","5k","10k","marathon","race"].forEach(kind=>{
+  const x=g.build({kind,paces,hrZones:zones,adaptiveAction:"REST"});
+  assert.equal(x.pace,"Tidak ada target pace · istirahat",kind);
+  assert.equal(x.rpe,"—",kind);
+ });
+});
+test("all adaptive states preserve HR fallback without inventing Garmin bpm",()=>{
+ const g=load();
+ ["MODIFY","MAINTAIN","PROGRESS"].forEach(action=>{
+  const x=g.build({kind:"easy",paces,hrZones:null,adaptiveAction:action});
+  assert.match(x.hr,/Belum tersedia/);
+ });
+});
