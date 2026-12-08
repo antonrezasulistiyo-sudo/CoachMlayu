@@ -89,7 +89,7 @@
     var modify=!stop&&((pain!==null&&pain>=2)||(fatigue!==null&&fatigue>=6)||(sleep!==null&&sleep>0&&sleep<5.5)||(rpe!==null&&rpe>=8)||weak||(coach&&coach.action==="MODIFY"));
     var nearStart=daysLeft!==null&&daysLeft>=0&&daysLeft<=7;
     var stable=stableWeekReview(activities,feedback,today);
-    var progression=global.AdaptiveProgression&&typeof global.AdaptiveProgression.evaluate==="function"?global.AdaptiveProgression.evaluate({distance:"bridge",today:dayKey(today),activities:activities,feedback:feedback,checkin:check}):null;
+    var progression=global.AdaptiveProgression&&typeof global.AdaptiveProgression.evaluate==="function"?global.AdaptiveProgression.evaluate({distance:"bridge",today:dayKey(today),activities:activities,feedback:feedback,checkin:check,stableWeeks:stable.stableWeeks}):null;
     if(progression&&progression.action==="REST")stop=true;
     if(progression&&progression.action==="MODIFY")modify=true;
     var load=completedWeekLoad(activities,today),loadHigh=load.ratio!==null&&load.ratio>1.10;
