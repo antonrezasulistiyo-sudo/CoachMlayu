@@ -35,7 +35,12 @@
     var sleepRows=rows(sources.sleep,"dailySleepDTO");
     if(!sleepRows.length)sleepRows=rows(sources.sleep,"sleepSummaries");
     var sl=dated(sleepRows,function(x){var v=num(x,["sleepTimeSeconds"]);return v==null?null:v/3600;});
-    var rh=dated(rows(sources.dailySummary,"dailySummaries"),function(x){return num(x,["restingHeartRate","restingHeartRateInBeatsPerMinute","restingHR"]);});
+    var rhPrimary=dated(rows(sources.dailySummary,"dailySummaries"),function(x){return num(x,["restingHeartRate","restingHeartRateInBeatsPerMinute","restingHR"]);});
+    var rhFallback=dated(rows(sources.heartRateDaily,"dailyHeartRateDTO"),function(x){return num(x,["restingHeartRate","restingHeartRateInBeatsPerMinute","restingHR"]);});
+    var rhByDate={};
+    rhPrimary.forEach(function(x){rhByDate[x.date.getTime()]=x;});
+    rhFallback.forEach(function(x){if(!rhByDate[x.date.getTime()])rhByDate[x.date.getTime()]=x;});
+    var rh=Object.keys(rhByDate).map(function(k){return rhByDate[k];});
     function split(a){return {recent:a.filter(function(x){return x.date>=recentCut;}).map(function(x){return x.value;}),prior:a.filter(function(x){return x.date<recentCut&&x.date>=priorCut;}).map(function(x){return x.value;})};}
     var hp=split(h),sp=split(sl),rp=split(rh);
     return {
